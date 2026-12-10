@@ -240,6 +240,12 @@ def main(argv: list[str] | None = None) -> int:
     comparison.add_argument("--design", required=True, type=Path)
     comparison.add_argument("--bundle", type=Path)
     comparison.add_argument("--run-id")
+    family = commands.add_parser("compare-endpoint-family",
+                                 help="Compare prespecified endpoints by subject, matched pair or cage")
+    family.add_argument("study_dir", type=Path)
+    family.add_argument("--design", required=True, type=Path)
+    family.add_argument("--bundle", type=Path)
+    family.add_argument("--run-id")
     plate = commands.add_parser("fit-plate", help="Estimate relative IC50/EC50 from mapped plate readings")
     plate.add_argument("--protocol", required=True, type=Path)
     plate.add_argument("--layout", required=True, type=Path)
@@ -380,6 +386,8 @@ def main(argv: list[str] | None = None) -> int:
             return _capabilities()
         if args.command == "assess-endpoints":
             return _assess_endpoints(args)
+        if args.command == "compare-endpoint-family":
+            return _roadmap_extension(args)
         if args.command in {"compare-endpoint", "fit-plate", "compare-compounds", "audit-qikprop"}:
             return _experimental(args)
         if args.command == "mcp":
@@ -400,6 +408,7 @@ def main(argv: list[str] | None = None) -> int:
             "fit-plate",
             "compare-compounds",
             "audit-qikprop",
+            "compare-endpoint-family",
             "accepted-record",
         }:
             print(json.dumps({"error": type(exc).__name__, "message": str(exc)}), file=sys.stderr)
@@ -1184,6 +1193,21 @@ def _experimental(args: argparse.Namespace) -> int:
                     path.unlink()
             raise
         print(json.dumps(catalog.model_dump(mode="json"), allow_nan=False))
+    return 0
+
+
+def _roadmap_extension(args: argparse.Namespace) -> int:
+    from pharmacoweave.core.study import PharmacologyStudy
+    from pharmacoweave.pd_models.endpoint_family import EndpointFamilyDesign, compare_endpoint_family
+
+    if args.run_id and not args.bundle:
+        raise IngestError("--run-id requires --bundle.")
+    raw = args.design.read_bytes()
+    study = PharmacologyStudy.from_files(args.study_dir)
+    response = compare_endpoint_family(study, EndpointFamilyDesign.model_validate_json(raw))
+    if args.bundle:
+        study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, accepted_record=response)
+    print(json.dumps(response.model_dump(mode="json"), allow_nan=False))
     return 0
 
 

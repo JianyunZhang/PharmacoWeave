@@ -18,6 +18,7 @@ python -m pharmacoweave.schema_export
 | `plate_protocol.schema.json`、`plate_response.schema.json` | 独立孔板实验的方案、原始孔、板内 QC 和相对效力 |
 | `compound_comparison.schema.json` | 多研究受试物、条件、覆盖统计和结果包引用 |
 | `qikprop_audit_design.schema.json`、`qikprop_audit.schema.json` | QikProp CSV 身份、条件、预测属性、匹配偏差及跳过原因 |
+| `endpoint_family_design.schema.json`、`endpoint_family.schema.json` | 匹配对、整笼或独立受试者及多终点同时区间 |
 | `analysis_records.schema.json` | 模型、拟合、NCA 和诊断记录 |
 | `nca_config.schema.json` | 第一版 NCA 配置 |
 | `destructive_nca_config.schema.json` | 破坏性采样队列和名义时点配置 |

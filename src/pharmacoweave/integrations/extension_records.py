@@ -6,12 +6,16 @@ from typing import Any
 from pharmacoweave.core.study import PharmacologyStudy
 from pharmacoweave.diagnostics.qikprop import QikPropAudit
 from pharmacoweave.errors import AnalysisError
+from pharmacoweave.pd_models.endpoint_family import EndpointFamilyReport, compare_endpoint_family
 
 
 def bind_extended_record(study: PharmacologyStudy, record: Any) -> None:
     """Check identity before creating an output directory. Legacy accepted-record kinds retain their own contract."""
     ids = {c.compound_id for c in study.compounds}
-    if isinstance(record, QikPropAudit):
+    if isinstance(record, EndpointFamilyReport):
+        if record != compare_endpoint_family(study, record.design):
+            raise AnalysisError("Endpoint family report differs from the source study and assignments.")
+    elif isinstance(record, QikPropAudit):
         materials = {p.material.compound_id for p in record.properties if p.material is not None}
         observed = {m.record.compound_id for m in record.design.measurements}
         observed.update(m.compound_id for m in record.design.partition_measurements)
@@ -33,7 +37,20 @@ def compound_rows(payload: Any) -> dict[str, list[tuple[str, dict[str, Any]]]]:
             )
         )
 
-    if name == "pharmacoweave-qikprop-audit":
+    if name == "pharmacoweave-endpoint-family":
+        family = EndpointFamilyReport.model_validate(payload)
+        for key, c in family.contrasts.items():
+            endpoint = family.design.endpoints[key]
+            add(
+                endpoint.compound_id,
+                "effect",
+                f"{key} treatment − control ({family.design.design})",
+                c.difference,
+                c.unit,
+                c.interval_reason or "estimated",
+                c.model_dump(mode="json"),
+            )
+    elif name == "pharmacoweave-qikprop-audit":
         audit = QikPropAudit.model_validate(payload)
         for prop in audit.properties:
             if prop.material:

@@ -1,0 +1,672 @@
+{
+  "$defs": {
+    "EndpointDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "design_version": {
+          "minLength": 1,
+          "title": "Design Version",
+          "type": "string"
+        },
+        "protocol_ref": {
+          "minLength": 1,
+          "title": "Protocol Ref",
+          "type": "string"
+        },
+        "treatment_group": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Treatment Group",
+          "type": "string"
+        },
+        "control_group": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Control Group",
+          "type": "string"
+        },
+        "control_kind": {
+          "enum": [
+            "vehicle",
+            "untreated"
+          ],
+          "title": "Control Kind",
+          "type": "string"
+        },
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "assay_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Assay Id",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "lower_is_better",
+            "higher_is_better"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "timebase_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Timebase Id",
+          "type": "string"
+        },
+        "timing_basis": {
+          "enum": [
+            "actual",
+            "nominal"
+          ],
+          "title": "Timing Basis",
+          "type": "string"
+        },
+        "time_origin": {
+          "default": "protocol_reference",
+          "enum": [
+            "protocol_reference",
+            "index_intervention"
+          ],
+          "title": "Time Origin",
+          "type": "string"
+        },
+        "endpoint_window": {
+          "$ref": "#/$defs/Window"
+        },
+        "baseline": {
+          "enum": [
+            "post_only",
+            "change_from_baseline"
+          ],
+          "title": "Baseline",
+          "type": "string"
+        },
+        "baseline_window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Window"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "excluded_subjects": {
+          "patternProperties": {
+            "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$": {
+              "type": "string"
+            }
+          },
+          "title": "Excluded Subjects",
+          "type": "object"
+        },
+        "exclude_qc_flags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclude Qc Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "study_id",
+        "design_version",
+        "protocol_ref",
+        "treatment_group",
+        "control_group",
+        "control_kind",
+        "compound_id",
+        "assay_id",
+        "unit",
+        "direction",
+        "timebase_id",
+        "timing_basis",
+        "endpoint_window",
+        "baseline"
+      ],
+      "title": "EndpointDefinition",
+      "type": "object"
+    },
+    "EndpointFamilyDesign": {
+      "additionalProperties": false,
+      "properties": {
+        "design": {
+          "enum": [
+            "independent_subjects",
+            "matched_pairs",
+            "cage_randomized"
+          ],
+          "title": "Design",
+          "type": "string"
+        },
+        "endpoints": {
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$": {
+              "$ref": "#/$defs/EndpointDefinition"
+            }
+          },
+          "title": "Endpoints",
+          "type": "object"
+        },
+        "subject_to_unit": {
+          "patternProperties": {
+            "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            }
+          },
+          "title": "Subject To Unit",
+          "type": "object"
+        },
+        "assignment_source": {
+          "minLength": 1,
+          "title": "Assignment Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "design",
+        "endpoints",
+        "assignment_source"
+      ],
+      "title": "EndpointFamilyDesign",
+      "type": "object"
+    },
+    "EndpointRowDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "sample_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "time_h": {
+          "title": "Time H",
+          "type": "number"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "enum": [
+                "baseline",
+                "endpoint"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Period"
+        },
+        "status": {
+          "$ref": "#/$defs/ObservationStatus"
+        },
+        "recorded_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recorded Value"
+        },
+        "recorded_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recorded Unit"
+        },
+        "replicate_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Replicate Id"
+        },
+        "source_ref": {
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "value_in_design_unit": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value In Design Unit"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "observation_id",
+        "sample_id",
+        "time_h",
+        "period",
+        "status",
+        "recorded_value",
+        "recorded_unit",
+        "replicate_id",
+        "source_ref",
+        "value_in_design_unit",
+        "reason"
+      ],
+      "title": "EndpointRowDecision",
+      "type": "object"
+    },
+    "FamilyContrast": {
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "title": "Endpoint",
+          "type": "string"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "subjects": {
+          "items": {
+            "$ref": "#/$defs/SubjectEndpoint"
+          },
+          "title": "Subjects",
+          "type": "array"
+        },
+        "units": {
+          "items": {
+            "$ref": "#/$defs/RandomizationUnit"
+          },
+          "title": "Units",
+          "type": "array"
+        },
+        "n_treatment_units": {
+          "title": "N Treatment Units",
+          "type": "integer"
+        },
+        "n_control_units": {
+          "title": "N Control Units",
+          "type": "integer"
+        },
+        "difference": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Difference"
+        },
+        "standard_error": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Standard Error"
+        },
+        "degrees_of_freedom": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Degrees Of Freedom"
+        },
+        "simultaneous_ci95": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Simultaneous Ci95"
+        },
+        "p_bonferroni": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "P Bonferroni"
+        },
+        "interval_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Interval Reason"
+        }
+      },
+      "required": [
+        "endpoint",
+        "unit",
+        "subjects",
+        "units",
+        "n_treatment_units",
+        "n_control_units",
+        "difference",
+        "standard_error",
+        "degrees_of_freedom",
+        "simultaneous_ci95",
+        "p_bonferroni",
+        "interval_reason"
+      ],
+      "title": "FamilyContrast",
+      "type": "object"
+    },
+    "ObservationStatus": {
+      "enum": [
+        "quantified",
+        "BLQ",
+        "above_ULOQ",
+        "missing",
+        "invalid"
+      ],
+      "title": "ObservationStatus",
+      "type": "string"
+    },
+    "RandomizationUnit": {
+      "additionalProperties": false,
+      "properties": {
+        "unit_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Unit Id",
+          "type": "string"
+        },
+        "subjects": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "title": "Subjects",
+          "type": "array"
+        },
+        "treatment_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Treatment Value"
+        },
+        "control_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Control Value"
+        },
+        "exclusion_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exclusion Reason"
+        }
+      },
+      "required": [
+        "unit_id",
+        "subjects",
+        "treatment_value",
+        "control_value",
+        "exclusion_reason"
+      ],
+      "title": "RandomizationUnit",
+      "type": "object"
+    },
+    "SourceFile": {
+      "additionalProperties": false,
+      "description": "Hash of one file that was read to build a study.",
+      "properties": {
+        "relative_path": {
+          "minLength": 1,
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relative_path",
+        "sha256",
+        "role"
+      ],
+      "title": "SourceFile",
+      "type": "object"
+    },
+    "SubjectEndpoint": {
+      "additionalProperties": false,
+      "properties": {
+        "subject_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "group_id": {
+          "title": "Group Id",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/EndpointRowDecision"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "baseline_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Baseline Value"
+        },
+        "endpoint_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Endpoint Value"
+        },
+        "analysis_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Analysis Value"
+        },
+        "exclusion_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclusion Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "subject_id",
+        "group_id",
+        "rows",
+        "baseline_value",
+        "endpoint_value",
+        "analysis_value",
+        "exclusion_reasons"
+      ],
+      "title": "SubjectEndpoint",
+      "type": "object"
+    },
+    "Window": {
+      "additionalProperties": false,
+      "properties": {
+        "start_h": {
+          "title": "Start H",
+          "type": "number"
+        },
+        "end_h": {
+          "title": "End H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_h",
+        "end_h"
+      ],
+      "title": "Window",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_name": {
+      "const": "pharmacoweave-endpoint-family",
+      "default": "pharmacoweave-endpoint-family",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "design": {
+      "$ref": "#/$defs/EndpointFamilyDesign"
+    },
+    "contrasts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/FamilyContrast"
+      },
+      "title": "Contrasts",
+      "type": "object"
+    },
+    "family_size": {
+      "title": "Family Size",
+      "type": "integer"
+    },
+    "multiplicity": {
+      "const": "two_sided_bonferroni_fwer_0.05",
+      "default": "two_sided_bonferroni_fwer_0.05",
+      "title": "Multiplicity",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceFile"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "evidence_grade": {
+      "const": "estimated",
+      "default": "estimated",
+      "title": "Evidence Grade",
+      "type": "string"
+    }
+  },
+  "required": [
+    "design",
+    "contrasts",
+    "family_size",
+    "sources"
+  ],
+  "title": "EndpointFamilyReport",
+  "type": "object"
+}

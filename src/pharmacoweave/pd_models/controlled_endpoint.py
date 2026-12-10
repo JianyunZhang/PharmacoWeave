@@ -11,6 +11,8 @@ from pydantic import Field, model_validator
 from scipy.stats import t
 
 from pharmacoweave.core.entities import (
+    Analyte,
+    Assay,
     Biosample,
     FiniteFloat,
     Identifier,
@@ -40,7 +42,7 @@ class Window(Record):
         return self.start_h <= hours <= self.end_h
 
 
-class EndpointDesign(Record):
+class EndpointDefinition(Record):
     study_id: Identifier
     design_version: str = Field(min_length=1)
     protocol_ref: str = Field(min_length=1)
@@ -51,7 +53,6 @@ class EndpointDesign(Record):
     assay_id: Identifier
     unit: str
     direction: Literal["lower_is_better", "higher_is_better"]
-    experimental_unit: Literal["subject"]
     timebase_id: Identifier
     timing_basis: Literal["actual", "nominal"]
     time_origin: Literal["protocol_reference", "index_intervention"] = "protocol_reference"
@@ -62,7 +63,7 @@ class EndpointDesign(Record):
     exclude_qc_flags: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def design_rules(self) -> EndpointDesign:
+    def design_rules(self) -> EndpointDefinition:
         parse_unit(self.unit)
         if self.treatment_group == self.control_group:
             raise ValueError("Treatment and control groups must differ.")
@@ -73,6 +74,10 @@ class EndpointDesign(Record):
         if any(not reason.strip() for reason in self.excluded_subjects.values()):
             raise ValueError("Every prespecified subject exclusion needs a reason.")
         return self
+
+
+class EndpointDesign(EndpointDefinition):
+    experimental_unit: Literal["subject"]
 
 
 class EndpointRowDecision(Record):
@@ -151,8 +156,10 @@ def _summarize(group_id: str, subjects: list[SubjectEndpoint]) -> tuple[ArmSumma
     ), included
 
 
-def compare_endpoint(study: PharmacologyStudy, design: EndpointDesign) -> EndpointComparison:
-    """Estimate a signed mean difference with a two-sided Welch interval for independent subjects."""
+def subject_endpoints(
+    study: PharmacologyStudy, design: EndpointDefinition,
+) -> tuple[Analyte, Assay, list[SubjectEndpoint]]:
+    """Resolve prespecified windows and laboratory replicates to a single value per enrolled subject."""
     check = study.check()
     if not check.ok:
         raise ValidationFailed(check)
@@ -279,6 +286,12 @@ def compare_endpoint(study: PharmacologyStudy, design: EndpointDesign) -> Endpoi
                 exclusion_reasons=reasons,
             )
         )
+    return analyte, assay, subjects
+
+
+def compare_endpoint(study: PharmacologyStudy, design: EndpointDesign) -> EndpointComparison:
+    """Estimate a signed mean difference with a two-sided Welch interval for independent subjects."""
+    analyte, assay, subjects = subject_endpoints(study, design)
     treatment, a = _summarize(design.treatment_group, subjects)
     control, b = _summarize(design.control_group, subjects)
     difference = mean(a) - mean(b) if a and b else None

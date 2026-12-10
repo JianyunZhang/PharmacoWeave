@@ -77,11 +77,6 @@
       "title": "Direction",
       "type": "string"
     },
-    "experimental_unit": {
-      "const": "subject",
-      "title": "Experimental Unit",
-      "type": "string"
-    },
     "timebase_id": {
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
       "title": "Timebase Id",
@@ -141,6 +136,11 @@
       },
       "title": "Exclude Qc Flags",
       "type": "array"
+    },
+    "experimental_unit": {
+      "const": "subject",
+      "title": "Experimental Unit",
+      "type": "string"
     }
   },
   "required": [
@@ -154,11 +154,11 @@
     "assay_id",
     "unit",
     "direction",
-    "experimental_unit",
     "timebase_id",
     "timing_basis",
     "endpoint_window",
-    "baseline"
+    "baseline",
+    "experimental_unit"
   ],
   "title": "EndpointDesign",
   "type": "object"

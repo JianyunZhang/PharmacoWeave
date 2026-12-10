@@ -27,6 +27,7 @@ from pharmacoweave.pd_models.effect_compartment import (
     EffectCompartmentSimulation,
 )
 from pharmacoweave.pd_models.emax import PdAnalysisRecords
+from pharmacoweave.pd_models.endpoint_family import EndpointFamilyDesign, EndpointFamilyReport
 from pharmacoweave.pd_models.plate_response import PlateProtocol, PlateResponse
 from pharmacoweave.pk_models.fit_three_compartment import ThreeCompartmentRecovery
 from pharmacoweave.pk_nca.config import NcaConfig
@@ -43,6 +44,8 @@ from pharmacoweave.simulation.schedule import ScheduleExposureResult
 from pharmacoweave.toxicology.records import ToxEndpointSet
 
 CONTRACTS: dict[str, type[BaseModel]] = {
+    "endpoint_family_design.schema.json": EndpointFamilyDesign,
+    "endpoint_family.schema.json": EndpointFamilyReport,
     "endpoint_design.schema.json": EndpointDesign,
     "compound_comparison.schema.json": CompoundComparison,
     "endpoint_comparison.schema.json": EndpointComparison,
