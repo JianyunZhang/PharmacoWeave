@@ -8,6 +8,7 @@ from pharmacoweave.diagnostics.qikprop import QikPropAudit
 from pharmacoweave.errors import AnalysisError
 from pharmacoweave.ingestion.gdsc import GdscSummary, repeatability
 from pharmacoweave.integrations.structural_outputs import DesmondDesign, StructuralReport
+from pharmacoweave.pbpk.perfusion import DynamicPerfusionResult
 from pharmacoweave.pd_models.endpoint_family import EndpointFamilyReport, compare_endpoint_family
 from pharmacoweave.pd_models.plate_response import PlateResponse
 from pharmacoweave.population_pk.mixed import PopulationFit, fit_population_pk
@@ -16,7 +17,10 @@ from pharmacoweave.population_pk.mixed import PopulationFit, fit_population_pk
 def bind_extended_record(study: PharmacologyStudy, record: Any, plate: PlateResponse | None = None) -> None:
     """Check identity before creating an output directory. Legacy accepted-record kinds retain their own contract."""
     ids = {c.compound_id for c in study.compounds}
-    if isinstance(record, PopulationFit):
+    if isinstance(record, DynamicPerfusionResult):
+        if record.request.study_id != study.metadata.study_id or record.request.compound_id not in ids:
+            raise AnalysisError("The mechanistic scenario must name the bundle study and a registered compound.")
+    elif isinstance(record, PopulationFit):
         if record != fit_population_pk(study, record.design):
             raise AnalysisError("Population fit differs from the source study and design.")
     elif isinstance(record, EndpointFamilyReport):
@@ -142,6 +146,19 @@ def compound_rows(payload: Any) -> dict[str, list[tuple[str, dict[str, Any]]]]:
                 c.unit,
                 c.interval_reason or "estimated",
                 c.model_dump(mode="json"),
+            )
+    elif name == "pharmacoweave-dynamic-perfusion":
+        perf = DynamicPerfusionResult.model_validate(payload)
+        point = perf.curve[-1]
+        for organ, value in point.concentrations_mg_l.items():
+            add(
+                perf.request.compound_id,
+                "models",
+                f"{organ} at {point.time_h:g} h",
+                value,
+                "mg/L",
+                "predicted",
+                dict(time_h=point.time_h, n_times=len(perf.curve), parameter_source=perf.request.source),
             )
     elif name == "pharmacoweave-gdsc-repeatability":
         summary = GdscSummary.model_validate(payload)

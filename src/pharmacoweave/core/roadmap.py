@@ -113,8 +113,8 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "pbpk",
         "P2",
         "partial",
-        "Caller-supplied physiology checks and algebraic steady state for liver plus one tissue. "
-        "Dynamic whole-body PBPK is refused. PK-Sim is not imported or launched.",
+        "Caller-supplied physiology, liver/tissue steady state, dynamic perfusion-limited circulation with "
+        "arterial/venous blood, lung, optional portal return and hepatic elimination.",
     ),
     ModuleStatus(
         "qsp",

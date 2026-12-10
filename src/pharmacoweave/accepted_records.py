@@ -9,6 +9,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from pharmacoweave.errors import AnalysisError
+from pharmacoweave.pbpk.perfusion import PerfusionScenario, simulate_perfusion
 from pharmacoweave.pbpk.physiology_table import PhysiologyTable, validate_physiology_table
 from pharmacoweave.pbpk.steady_state import steady_state_one_tissue
 from pharmacoweave.pd_models.effect_compartment import (
@@ -38,6 +39,8 @@ def evaluate_accepted_record(payload: dict[str, Any]) -> BaseModel | Sequence[Ba
         raise AnalysisError("An accepted record cannot carry a dosing recommendation or an engine response.")
     kind = payload.get("kind")
     body = {key: value for key, value in payload.items() if key != "kind"}
+    if kind == "dynamic_perfusion":
+        return simulate_perfusion(PerfusionScenario.model_validate(body))
     if kind == "linear_turnover":
         return simulate_linear_turnover(**body)
     if kind == "inhibited_turnover":

@@ -1,11 +1,8 @@
-"""Explicit physiology checks and one algebraic liver-plus-tissue steady state.
-
-PK-Sim is copyleft and is not imported. ``run_in_process`` still refuses a
-dynamic whole-body PBPK model.
-"""
+"""Explicit physiology, tissue steady state and dynamic perfusion-limited scenarios."""
 
 from pharmacoweave.core.roadmap import status
 from pharmacoweave.errors import PlannedCapabilityError
+from pharmacoweave.pbpk.perfusion import DynamicPerfusionResult, PerfusionScenario, simulate_perfusion
 from pharmacoweave.pbpk.physiology_table import (
     PhysiologyTable,
     PhysiologyTableCheck,
@@ -16,24 +13,27 @@ from pharmacoweave.pbpk.steady_state import SteadyStatePbpk, steady_state_one_ti
 STATUS = status("pbpk")
 
 __all__ = [
+    "DynamicPerfusionResult",
+    "PerfusionScenario",
     "PhysiologyTable",
     "PhysiologyTableCheck",
     "STATUS",
     "SteadyStatePbpk",
     "run_in_process",
     "steady_state_one_tissue",
+    "simulate_perfusion",
     "validate_physiology_table",
 ]
 
 
-def run_in_process(*_args: object, **_kwargs: object) -> None:
-    """Refuse an in-process PBPK model."""
-
+def run_in_process(request: object = None, *args: object, **kwargs: object) -> DynamicPerfusionResult:
+    """Evaluate a typed perfusion scenario."""
+    if isinstance(request, PerfusionScenario) and not args and not kwargs:
+        return simulate_perfusion(request)
     raise PlannedCapabilityError(
         module="pbpk",
         phase="P4",
         detail=(
-            "Dynamic whole-body PBPK is not implemented. PK-Sim is copyleft and is not imported or launched. "
-            "validate_physiology_table and steady_state_one_tissue use caller-supplied numbers only."
+            "Supply a PerfusionScenario for the blood-flow-limited model. Other PBPK engines require separate adapters."
         ),
     )

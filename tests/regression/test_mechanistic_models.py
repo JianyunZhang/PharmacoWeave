@@ -6,7 +6,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 from examples.iv_bolus_case import build_study
+from pydantic import ValidationError
 
+from pharmacoweave.accepted_records import evaluate_accepted_record
 from pharmacoweave.core.entities import AnalyteForm, ObservationStatus
 from pharmacoweave.core.study import PharmacologyStudy
 from pharmacoweave.errors import AnalysisError
@@ -19,6 +21,21 @@ TRUTH = json.loads(Path(__file__).with_name("mechanistic_reference.json").read_b
 
 def read(name):
     return json.loads((EXAMPLES / name).read_bytes())
+
+
+def test_perfusion_matches_independent_differential_equations_and_mass_balance():
+    cfg = read("perfusion.json")
+    result = evaluate_accepted_record(cfg)
+    for point, expected in zip(result.curve, TRUTH["perfusion_amounts_mg"], strict=True):
+        actual = [point.amounts_mg[k] for k in ("venous", "arterial", "lung", "liver", "gut", "rest")]
+        assert actual + [point.eliminated_mg] == pytest.approx(expected, abs=2e-9)
+        assert sum(actual) + point.eliminated_mg == pytest.approx(10, abs=3e-12)
+        assert point.concentrations_mg_l["gut"] == pytest.approx(actual[4] / 0.5)
+    closed = evaluate_accepted_record(cfg | {"hepatic_capacity_l_h": 0})
+    assert all(p.eliminated_mg == 0 for p in closed.curve)
+    for invalid in ({"portal_tissues": ["liver"]}, {"times_h": [1, 0]}, {"liver": "unregistered"}):
+        with pytest.raises((AnalysisError, ValidationError)):
+            evaluate_accepted_record(cfg | invalid)
 
 
 def synthetic_iv():

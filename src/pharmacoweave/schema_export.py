@@ -21,6 +21,7 @@ from pharmacoweave.ingestion.mapping import IngestMappingConfig
 from pharmacoweave.integrations.compound_comparison import CompoundComparison
 from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
 from pharmacoweave.integrations.structural_outputs import DesmondDesign, FepDesign, GlideDesign, StructuralReport
+from pharmacoweave.pbpk.perfusion import DynamicPerfusionResult, PerfusionScenario
 from pharmacoweave.pbpk.physiology_table import PhysiologyTableCheck
 from pharmacoweave.pbpk.steady_state import SteadyStatePbpk
 from pharmacoweave.pd_models.controlled_endpoint import EndpointComparison, EndpointDesign
@@ -47,9 +48,11 @@ from pharmacoweave.simulation.schedule import ScheduleExposureResult
 from pharmacoweave.toxicology.records import ToxEndpointSet
 
 CONTRACTS: dict[str, type[BaseModel]] = {
+    "perfusion_scenario.schema.json": PerfusionScenario,
     "fep_import.schema.json": FepDesign,
     "glide_import.schema.json": GlideDesign,
     "desmond_import.schema.json": DesmondDesign,
+    "dynamic_perfusion.schema.json": DynamicPerfusionResult,
     "population_pk_design.schema.json": PopulationDesign,
     "population_pk_fit.schema.json": PopulationFit,
     "endpoint_family_design.schema.json": EndpointFamilyDesign,

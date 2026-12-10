@@ -1,0 +1,25 @@
+{
+  "kind": "dynamic_perfusion",
+  "study_id": "PW-SYNTH-IV-001",
+  "compound_id": "PW-0001",
+  "context": "Synthetic circulation with portal return and hepatic elimination; numerical benchmark.",
+  "source": "Explicit synthetic blood, lung, partition, bolus and elimination parameters",
+  "venous_volume_l": 0.4,
+  "arterial_volume_l": 0.2,
+  "lung_volume_l": 0.3,
+  "lung_partition": 1.5,
+  "dose_mg": 10,
+  "liver": "liver",
+  "portal_tissues": ["gut"],
+  "hepatic_capacity_l_h": 0.8,
+  "times_h": [0, 0.05, 0.5, 2, 8],
+  "table": {
+    "body_weight_kg": 8, "body_weight_source": "Synthetic benchmark",
+    "cardiac_output": 6, "cardiac_output_unit": "L/h", "cardiac_output_source": "Synthetic benchmark",
+    "tissues": [
+      {"tissue_name":"liver","volume":1,"volume_unit":"L","blood_flow":1,"blood_flow_unit":"L/h","partition_coefficient":2,"partition_unit":"ratio","source":"Synthetic benchmark"},
+      {"tissue_name":"gut","volume":0.5,"volume_unit":"L","blood_flow":2,"blood_flow_unit":"L/h","partition_coefficient":1.2,"partition_unit":"ratio","source":"Synthetic benchmark"},
+      {"tissue_name":"rest","volume":4,"volume_unit":"L","blood_flow":3,"blood_flow_unit":"L/h","partition_coefficient":0.8,"partition_unit":"ratio","source":"Synthetic benchmark"}
+    ]
+  }
+}
