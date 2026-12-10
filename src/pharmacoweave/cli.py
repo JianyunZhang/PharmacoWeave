@@ -259,9 +259,11 @@ def main(argv: list[str] | None = None) -> int:
     qikprop.add_argument("--study", type=Path)
     qikprop.add_argument("--bundle", type=Path)
     qikprop.add_argument("--run-id")
-    mcp = commands.add_parser("mcp", help="Serve one selected endpoint assessment over read-only stdio")
-    mcp.add_argument("--assessment", required=True, type=Path)
-    mcp.add_argument("--expect-sha256", required=True, help="Expected SHA-256 of the assessment JSON file")
+    mcp = commands.add_parser("mcp", help="Serve one checksummed research snapshot over read-only stdio")
+    snapshot = mcp.add_mutually_exclusive_group(required=True)
+    snapshot.add_argument("--assessment", type=Path)
+    snapshot.add_argument("--comparison", type=Path)
+    mcp.add_argument("--expect-sha256", required=True, help="Expected SHA-256 of the selected JSON snapshot")
     commands.add_parser("capabilities", help="Show which modules can execute")
     export = commands.add_parser("export-schemas", help="Write JSON Schema files from the data contracts")
     export.add_argument("--directory", type=Path, default=Path("schemas"))
@@ -381,9 +383,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in {"compare-endpoint", "fit-plate", "compare-compounds", "audit-qikprop"}:
             return _experimental(args)
         if args.command == "mcp":
-            from pharmacoweave.mcp_server import serve_assessment
+            from pharmacoweave.mcp_server import serve_assessment, serve_comparison
 
-            serve_assessment(args.assessment, args.expect_sha256)
+            if args.comparison:
+                serve_comparison(args.comparison, args.expect_sha256)
+            else:
+                serve_assessment(args.assessment, args.expect_sha256)
             return 0
         if args.command == "export-schemas":
             return _export_schemas(args.directory)
