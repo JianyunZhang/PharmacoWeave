@@ -1,0 +1,100 @@
+study_metadata:
+  study_id: GARDINER-2018-FASTING
+  title: Gardiner et al. 2018 fasting total plasma flucloxacillin
+  study_type: pk
+  data_class: clinical
+  species: Homo sapiens
+  ncbi_taxon_id: 9606
+  design_version: "1.0"
+  description: >-
+    Research-use benchmark derived from PLOS ONE 13(7) e0199370, S1 Dataset,
+    Plasma sheet, fasting total concentration. Actual elapsed hours retained.
+    The shared UTC origin is an analysis coordinate, not the study date or clock.
+  timebases:
+    - timebase_id: PUBLISHED-ELAPSED
+      description: Published elapsed hours anchored to a synthetic UTC dose time.
+
+wide_concentration:
+  time_unit: h
+  time_columns:
+    Total_01_mg_L: Time_01_h
+    Total_02_mg_L: Time_02_h
+    Total_03_mg_L: Time_03_h
+    Total_04_mg_L: Time_04_h
+    Total_05_mg_L: Time_05_h
+    Total_06_mg_L: Time_06_h
+    Total_07_mg_L: Time_07_h
+    Total_08_mg_L: Time_08_h
+    Total_09_mg_L: Time_09_h
+    Total_10_mg_L: Time_10_h
+    Total_11_mg_L: Time_11_h
+    Total_12_mg_L: Time_12_h
+  status_tokens:
+    "0": missing
+    "0.07": BLQ
+    "0.08": BLQ
+    "0.09": BLQ
+    "0.14": BLQ
+    "0.16": BLQ
+    "0.17": BLQ
+    "0.18": BLQ
+    "0.19": BLQ
+
+tables:
+  subjects:
+    source_file: plasma_fasting_wide.csv
+    column_mapping:
+      Participant: subject_id
+    constants:
+      study_id: GARDINER-2018-FASTING
+      group_id: fasting
+      species: Homo sapiens
+  compounds:
+    source_file: plasma_fasting_wide.csv
+    constants:
+      compound_id: FLUCLOXACILLIN
+      name: Flucloxacillin
+  analytes:
+    source_file: plasma_fasting_wide.csv
+    constants:
+      analyte_id: FLUCLOXACILLIN-TOTAL
+      compound_id: FLUCLOXACILLIN
+      name: Total flucloxacillin in plasma
+      analyte_role: parent
+      matrix: plasma
+  assays:
+    source_file: plasma_fasting_wide.csv
+    constants:
+      assay_id: FLUCLOXACILLIN-LCMS
+      method: LC-MS/MS
+      analyte_id: FLUCLOXACILLIN-TOTAL
+      matrix: plasma
+      lloq: 0.20
+      uloq: 100.0
+      limit_unit: mg/L
+  dosing_events:
+    source_file: plasma_fasting_wide.csv
+    column_mapping:
+      Participant: subject_id
+      Dose_ID: dose_event_id
+    constants:
+      compound_id: FLUCLOXACILLIN
+      route: oral
+      dose_value: 1000.0
+      dose_unit: mg
+      absolute_time: "2000-01-01T00:00:00Z"
+  biosamples:
+    source_file: plasma_fasting_wide.csv
+    column_mapping:
+      Participant: subject_id
+      Dose_ID: dose_event_id
+    constants:
+      matrix: plasma
+      timebase_id: PUBLISHED-ELAPSED
+  observations:
+    source_file: plasma_fasting_wide.csv
+    constants:
+      analyte_form: total
+      analyte_id: FLUCLOXACILLIN-TOTAL
+      assay_id: FLUCLOXACILLIN-LCMS
+      unit: mg/L

@@ -3,15 +3,19 @@
 import hashlib
 from pathlib import Path
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from pharmacoweave.core.entities import ObservationStatus, Route
+from pharmacoweave.core.study import PharmacologyStudy
 from pharmacoweave.errors import IngestError
 from pharmacoweave.ingestion.mapping import (
     IngestMappingConfig,
     ingest_study_from_mapping,
     load_ingest_mapping,
 )
+from pharmacoweave.ingestion.tabular import write_study_directory
 
 
 def _setup_raw_data(tmp_path: Path) -> Path:
@@ -204,3 +208,86 @@ def test_ingest_study_missing_file_raises(tmp_path: Path) -> None:
 
     with pytest.raises(IngestError, match="not found"):
         ingest_study_from_mapping(mapping_path)
+
+
+def _wide_config(tmp_path: Path, filename: str) -> tuple[IngestMappingConfig, Path]:
+    mapping_path = _setup_raw_data(tmp_path)
+    payload = load_ingest_mapping(mapping_path).model_dump(mode="json")
+    payload["wide_concentration"] = {
+        "time_unit": "min",
+        "time_columns": {"Pre": -5, "Peak": 5, "Tail": "ActualTime", "Late": 1440},
+    }
+    payload["tables"]["biosamples"] = {
+        "source_file": filename,
+        "column_mapping": {"Subject": "subject_id", "Dose": "dose_event_id"},
+        "constants": {"matrix": "plasma", "timebase_id": "LAB-CLOCK"},
+    }
+    payload["tables"]["observations"] = {
+        "source_file": filename,
+        "constants": {"unit": "ug/mL", "analyte_id": "ANALYTE-TEST", "assay_id": "ASSAY-TEST"},
+    }
+    return IngestMappingConfig.model_validate(payload), mapping_path.parent / filename
+
+
+@pytest.mark.parametrize("extension", ["csv", "tsv", "parquet"])
+def test_wide_ingest_keeps_sample_times_censoring_and_source(tmp_path: Path, extension: str) -> None:
+    config, source = _wide_config(tmp_path, f"wide.{extension}")
+    header = ["Subject", "Dose", "Pre", "Peak", "ActualTime", "Tail", "Late"]
+    rows = [
+        ["RAT-01", "D-01", " <LLOQ ", "0.950123456789", "59.75", "0.12", ""],
+        ["RAT-02", "D-02", "NA", "1.10", "", "", ">ULOQ"],
+    ]
+    if extension == "parquet":
+        table = pa.Table.from_pylist([dict(zip(header, row, strict=True)) for row in rows])
+        pq.write_table(table, source)
+    else:
+        delimiter = "\t" if extension == "tsv" else ","
+        source.write_text("\n".join(delimiter.join(row) for row in [header, *rows]) + "\n", encoding="utf-8")
+    study = ingest_study_from_mapping(config, base_dir=source.parent, mode="strict")
+
+    assert len(study.biosamples) == len(study.observations) == 7
+    assert study.biosamples[0].is_predose
+    assert study.biosamples[2].time_since_dose == 59.75
+    assert study.biosamples[2].collection_time_absolute.isoformat() == "2024-01-15T09:59:45+00:00"
+    assert study.biosamples[3].collection_time_absolute.isoformat() == "2024-01-16T09:00:00+00:00"
+    assert [(obs.status, obs.numeric_value, obs.raw_value) for obs in study.observations] == [
+        (ObservationStatus.BLQ, None, " <LLOQ "),
+        (ObservationStatus.QUANTIFIED, 0.950123456789, "0.950123456789"),
+        (ObservationStatus.QUANTIFIED, 0.12, "0.12"),
+        (ObservationStatus.MISSING, None, None),
+        (ObservationStatus.MISSING, None, "NA"),
+        (ObservationStatus.QUANTIFIED, 1.1, "1.10"),
+        (ObservationStatus.ABOVE_ULOQ, None, ">ULOQ"),
+    ]
+    assert [obs.sample_id for obs in study.observations] == [sample.sample_id for sample in study.biosamples]
+    assert study.observations[-1].observation_id == "wide-r2-c7-obs"
+    raw_source = next(file for file in study.source_files if file.role == "raw_wide_concentrations")
+    assert raw_source.relative_path == source.name
+    assert raw_source.sha256 == hashlib.sha256(source.read_bytes()).hexdigest()
+    destination = tmp_path / "canonical"
+    write_study_directory(study, destination, file_format=extension)
+    reloaded = PharmacologyStudy.from_files(destination)
+    assert reloaded.biosamples == study.biosamples
+    assert reloaded.observations == study.observations
+    assert raw_source in reloaded.source_files
+
+
+@pytest.mark.parametrize(
+    ("header", "row", "message"),
+    [
+        ("Subject,Dose,Pre,Peak,ActualTime,Tail", "", "missing columns: Late"),
+        ("Subject,Dose,Pre,Peak,ActualTime,Tail,Late,Late", "", "duplicate column names"),
+        ("Subject,Dose,Pre,Peak,ActualTime,Tail,Late", "RAT-01,D-01,BLQ,0.95,59.75,0.12", "header width"),
+        ("Subject,Dose,Pre,Peak,ActualTime,Tail,Late", "RAT-01,D-01,BLQ,0.95,,0.12,", "requires a sampling time"),
+        ("Subject,Dose,Pre,Peak,ActualTime,Tail,Late", "RAT-01,D-01,BLQ,0.95,5,0.12,", "Duplicate sampling time"),
+        ("Subject,Dose,Pre,Peak,ActualTime,Tail,Late", "RAT-01,D-01,BLQ,0,59.75,0.12,", "must be positive"),
+        ("Subject,Dose,Pre,Peak,ActualTime,Tail,Late", "RAT-01,D-02,BLQ,0.95,59.75,0.12,", "mapped subject"),
+    ],
+)
+def test_wide_ingest_rejects_ambiguous_or_invalid_cells(
+    tmp_path: Path, header: str, row: str, message: str,
+) -> None:
+    config, source = _wide_config(tmp_path, "wide.csv")
+    source.write_text(f"{header}\n{row}\n", encoding="utf-8")
+    with pytest.raises(IngestError, match=message):
+        ingest_study_from_mapping(config, base_dir=source.parent)

@@ -1,0 +1,118 @@
+{
+  "iv_bolus_irregular": {
+    "clearance_l_h": 0.05,
+    "volume_l": 0.05,
+    "schedule": [
+      {
+        "time_h": 0.0,
+        "dose": 0.25,
+        "dose_unit": "mg"
+      },
+      {
+        "time_h": 1.5,
+        "dose": 0.15,
+        "dose_unit": "mg"
+      },
+      {
+        "time_h": 4.0,
+        "dose": 0.3,
+        "dose_unit": "mg"
+      }
+    ],
+    "times_h": [
+      0.0,
+      1.0,
+      1.5,
+      4.0,
+      6.0
+    ],
+    "expected_concentrations_mg_l": [
+      5.0,
+      1.8393972058572117,
+      4.1156508007421495,
+      6.337833190315367,
+      0.8577324499177349
+    ],
+    "cmax_mg_l": 6.337833190315367,
+    "tmax_h": 4.0,
+    "auc_inf_mg_h_l": 14.0,
+    "threshold_mg_l": 2.0,
+    "time_above_threshold_h": 2.791330287601211
+  },
+  "iv_infusion_irregular": {
+    "clearance_l_h": 0.2,
+    "volume_l": 1.0,
+    "schedule": [
+      {
+        "time_h": 0.0,
+        "dose": 1.0,
+        "dose_unit": "mg",
+        "infusion_duration": 0.5,
+        "infusion_duration_unit": "h"
+      },
+      {
+        "time_h": 4.0,
+        "dose": 2.0,
+        "dose_unit": "mg",
+        "infusion_duration": 1.0,
+        "infusion_duration_unit": "h"
+      }
+    ],
+    "times_h": [
+      0.0,
+      0.5,
+      4.0,
+      5.0,
+      10.0
+    ],
+    "expected_concentrations_mg_l": [
+      0.0,
+      0.9516258196404043,
+      0.47256339674187925,
+      2.199594654911749,
+      0.8091856524526259
+    ],
+    "cmax_mg_l": 2.199594654911749,
+    "tmax_h": 5.0,
+    "auc_inf_mg_h_l": 15.0
+  },
+  "extravascular_irregular": {
+    "ka_per_h": 1.2,
+    "apparent_clearance_l_h": 2.0,
+    "apparent_volume_l": 10.0,
+    "schedule": [
+      {
+        "time_h": 0.0,
+        "dose": 20.0,
+        "dose_unit": "mg"
+      },
+      {
+        "time_h": 6.0,
+        "dose": 10.0,
+        "dose_unit": "mg"
+      },
+      {
+        "time_h": 18.0,
+        "dose": 15.0,
+        "dose_unit": "mg"
+      }
+    ],
+    "times_h": [
+      0.0,
+      1.0,
+      6.0,
+      8.0,
+      20.0,
+      30.0
+    ],
+    "expected_concentrations_mg_l": [
+      0.0,
+      1.2420876987978715,
+      0.721074302649181,
+      1.1799116055150671,
+      1.1602133146574525,
+      0.17911601430072774
+    ],
+    "auc_inf_mg_h_l": 22.5
+  }
+}

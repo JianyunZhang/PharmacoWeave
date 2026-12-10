@@ -1,0 +1,387 @@
+{
+  "$defs": {
+    "AnalyteForm": {
+      "enum": [
+        "total",
+        "free",
+        "parent",
+        "metabolite",
+        "occupancy",
+        "unspecified"
+      ],
+      "title": "AnalyteForm",
+      "type": "string"
+    },
+    "DestructiveNcaConfig": {
+      "additionalProperties": false,
+      "description": "Select one cohort and declare the nominal integration window in hours.",
+      "properties": {
+        "analysis": {
+          "const": "destructive_sampling",
+          "title": "Analysis",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "0.1.0",
+          "default": "0.1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "research_use_only": {
+          "const": true,
+          "default": true,
+          "title": "Research Use Only",
+          "type": "boolean"
+        },
+        "group_id": {
+          "minLength": 1,
+          "title": "Group Id",
+          "type": "string"
+        },
+        "analyte_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Analyte Id",
+          "type": "string"
+        },
+        "matrix": {
+          "minLength": 1,
+          "title": "Matrix",
+          "type": "string"
+        },
+        "nominal_times_h": {
+          "items": {
+            "ge": 0,
+            "type": "number"
+          },
+          "minItems": 2,
+          "title": "Nominal Times H",
+          "type": "array"
+        },
+        "time_tolerance_h": {
+          "ge": 0,
+          "title": "Time Tolerance H",
+          "type": "number"
+        },
+        "context_of_use": {
+          "minLength": 1,
+          "title": "Context Of Use",
+          "type": "string"
+        }
+      },
+      "required": [
+        "analysis",
+        "group_id",
+        "analyte_id",
+        "matrix",
+        "nominal_times_h",
+        "time_tolerance_h",
+        "context_of_use"
+      ],
+      "title": "DestructiveNcaConfig",
+      "type": "object"
+    },
+    "DestructiveNcaObservation": {
+      "additionalProperties": false,
+      "description": "One selected sample, including its disposition and actual time.",
+      "properties": {
+        "subject_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "dose_event_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Dose Event Id",
+          "type": "string"
+        },
+        "sample_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "observation_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Observation Id"
+        },
+        "actual_time_h": {
+          "ge": 0,
+          "title": "Actual Time H",
+          "type": "number"
+        },
+        "status": {
+          "$ref": "#/$defs/ObservationStatus"
+        },
+        "concentration_mg_l": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Concentration Mg L"
+        },
+        "exclusion_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exclusion Reason"
+        }
+      },
+      "required": [
+        "subject_id",
+        "dose_event_id",
+        "sample_id",
+        "observation_id",
+        "actual_time_h",
+        "status",
+        "concentration_mg_l",
+        "exclusion_reason"
+      ],
+      "title": "DestructiveNcaObservation",
+      "type": "object"
+    },
+    "DestructiveNcaTimepoint": {
+      "additionalProperties": false,
+      "description": "Nominal time group with its trapezoid weight and effective sample size.",
+      "properties": {
+        "nominal_time_h": {
+          "ge": 0,
+          "title": "Nominal Time H",
+          "type": "number"
+        },
+        "trapezoid_weight_h": {
+          "exclusiveMinimum": 0,
+          "title": "Trapezoid Weight H",
+          "type": "number"
+        },
+        "n_quantified": {
+          "minimum": 0,
+          "title": "N Quantified",
+          "type": "integer"
+        },
+        "mean_mg_l": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Mg L"
+        },
+        "sample_variance_mg2_l2": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sample Variance Mg2 L2"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/DestructiveNcaObservation"
+          },
+          "title": "Observations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "nominal_time_h",
+        "trapezoid_weight_h",
+        "n_quantified",
+        "mean_mg_l",
+        "sample_variance_mg2_l2",
+        "observations"
+      ],
+      "title": "DestructiveNcaTimepoint",
+      "type": "object"
+    },
+    "ObservationStatus": {
+      "enum": [
+        "quantified",
+        "BLQ",
+        "above_ULOQ",
+        "missing",
+        "invalid"
+      ],
+      "title": "ObservationStatus",
+      "type": "string"
+    },
+    "Route": {
+      "enum": [
+        "iv_bolus",
+        "iv_infusion",
+        "oral",
+        "subcutaneous",
+        "intramuscular",
+        "other"
+      ],
+      "title": "Route",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Estimated cohort AUC and dependence on the declared analysis window.",
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "research_use_only": {
+      "const": true,
+      "default": true,
+      "title": "Research Use Only",
+      "type": "boolean"
+    },
+    "evidence_grade": {
+      "const": "estimated",
+      "default": "estimated",
+      "title": "Evidence Grade",
+      "type": "string"
+    },
+    "auc_method": {
+      "const": "linear_trapezoid_bailer",
+      "default": "linear_trapezoid_bailer",
+      "title": "Auc Method",
+      "type": "string"
+    },
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "analysis_config": {
+      "$ref": "#/$defs/DestructiveNcaConfig"
+    },
+    "route": {
+      "$ref": "#/$defs/Route"
+    },
+    "analyte_form": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AnalyteForm"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "window_start_h": {
+      "ge": 0,
+      "title": "Window Start H",
+      "type": "number"
+    },
+    "window_end_h": {
+      "exclusiveMinimum": 0,
+      "title": "Window End H",
+      "type": "number"
+    },
+    "timepoints": {
+      "items": {
+        "$ref": "#/$defs/DestructiveNcaTimepoint"
+      },
+      "title": "Timepoints",
+      "type": "array"
+    },
+    "subjects_without_sample": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "title": "Subjects Without Sample",
+      "type": "array"
+    },
+    "auc_mg_h_l": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Auc Mg H L"
+    },
+    "standard_error_mg_h_l": {
+      "anyOf": [
+        {
+          "ge": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Standard Error Mg H L"
+    },
+    "degrees_of_freedom": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Degrees Of Freedom"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "study_id",
+    "analysis_config",
+    "route",
+    "analyte_form",
+    "window_start_h",
+    "window_end_h",
+    "timepoints",
+    "subjects_without_sample",
+    "auc_mg_h_l",
+    "standard_error_mg_h_l",
+    "degrees_of_freedom",
+    "warnings",
+    "limitations"
+  ],
+  "title": "DestructiveNcaResult",
+  "type": "object"
+}

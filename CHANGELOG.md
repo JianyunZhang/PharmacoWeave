@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- 新增 `assess-endpoints` 和独立 v1 终点报告契约。支持按本地药物盘点 PD/毒理观测、读取经摘要核验的 TheraWeave 化合物审查归档、写入结果包，以及通过可选 `[mcp]` 本地 stdio 查询指定快照。
+- 修正区间与事件时间效应的观测桥接，拟合时检查可比终点与排除标记。死亡发生数和组织病理分级采用明确记录，外部 PK 预测审计沿用证据来源校验。
+
+- **显式不规则给药解析线性叠加模拟（`pharmacoweave.simulation`）**：新增 `ScheduledDose`、`ScheduleExposureRequest`、`ScheduleExposureResult`、`simulate_explicit_dosing_schedule` 与 `schedule_from_study_subject`，支持有限条不等剂量、不等间隔和逐剂量输注时长对 1c/2c/3c 模型的线性叠加、分片断点精确 `Cmax`/`Tmax` 与超阈值累计时长、相关性对数正态置信带，并拒绝 `steady_state=True`；同步接入 `schemas/schedule_exposure.schema.json`、`accepted-record`（`explicit_schedule_exposure`）、CLI `simulate`、`ResultBundle`（`analysis/schedule_exposure.json`）及 HTML 报告。
+- **效应室滞后 $k_{e0}$ 链接拟合（`pharmacoweave.pd_models`、`pharmacoweave.pkpd`）**：在固定 `E0`、固定 `Hill` 与声明的一室静脉推注 PK（`Dose`、`CL`、`V`）下，新增 `fit_effect_compartment`、`fit_effect_compartment_from_request`、`fit_study_effect_compartment` 与 `fit_linked_effect_compartment`，通过去消去封闭解与多起点阻尼 LM 联合估计 `ke0`、`Emax`、`EC50`（含 SE 与 95% 对数 CI）；对无滞后上升支、洗脱不足、平缓响应、方向冲突或 Jacobian 病态数据严格返回 `DiagnosticStatus.FAIL` 并置空估计；同步接入 `schemas/effect_compartment_fit.schema.json`、`accepted-record`（`effect_compartment_fit`）、CLI `effect-fit`、`evidence_from_effect_compartment`、`figures/effect_compartment_fit.svg` 及 `ResultBundle`。
+
+- **破坏性采样 NCA**：`destructive-nca` 按声明的独立队列和名义时点计算有限窗口 AUC、Bailer 标准误与 Satterthwaite 自由度。结果包含逐时点有效人数、排除原因和可核验的 JSON。
+- **宽表浓度导入**：`wide_concentration` 按固定时点或逐行实际时点生成样本与观测。规范研究目录通过 `raw_source_files.json` 将原始表 SHA-256 带入结果包。
+- **公开氟氯西林 NCA 基准**：提供空腹单次口服总血浆浓度数据、独立十进制参考、CLI 往返回归与可复现 Notebook。
+- **报告**：三室静脉推注拟合显示专用横幅。
+- **结果包核验**：验证已生成的 `manifest.sha256`，摘要不符时报告核验失败。
+
 ## 0.2.10 — 2026-11-11
 
 - **浓度驱动周转（`simulate_concentration_driven_turnover`）**：`dR/dt = kin·C(t) − kout·R`，`C(t)` 是一室静脉推注闭式解。`kout = kel = 1`、`kin = 1`、`R0 = 0` 时，`R(1) = 1/e`。`kout = 2`、`kin = 2` 时，`R(ln 2)` 的驱动项是 0.5。稳态是 0。不估计参数，也不把 `kout` 乘上浓度。

@@ -169,3 +169,15 @@ def test_lag_and_indirect_response_are_not_fitted() -> None:
         fit_effect_lag()
     with pytest.raises(AnalysisError, match="Indirect-response"):
         fit_indirect_response()
+
+
+@pytest.mark.parametrize("field", ["endpoint_name", "matrix", "method"])
+def test_one_emax_curve_requires_comparable_readouts(field) -> None:
+    effects = build_effects()
+    effects[0] = effects[0].model_copy(update={field: "different"})
+    with pytest.raises(AnalysisError, match="one endpoint"):
+        fit_linked_direct_emax(effects, build_exposures(), e0=E0, e0_unit="percent")
+    effects[0] = effects[0].model_copy(update={"exclusion_reason": "outside prespecified assay"})
+    linked, fit = fit_linked_direct_emax(effects, build_exposures(), e0=E0, e0_unit="percent")
+    assert linked.omitted[0].reason == "outside prespecified assay"
+    assert effects[0].effect_id not in {p.effect_id for p in fit.predicted}

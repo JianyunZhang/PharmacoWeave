@@ -219,18 +219,22 @@ def audit_evidence_predictions(
     maps a compound id to ``(value, unit)`` for explicit mass/molar conversion.
     """
 
+    from pharmacoweave.integrations.guards import screen_record
+
     for record in priors:
         if record.evidence_type is not EvidenceType.PREDICTED:
             raise ContractViolation(
                 f"{record.evidence_id}: only evidence_type=predicted records can be audited as priors, "
                 f"not {record.evidence_type.value}."
             )
+        screen_record(record)
     for record in estimates:
         if record.evidence_type is not EvidenceType.ESTIMATED:
             raise ContractViolation(
                 f"{record.evidence_id}: posterior comparators must be evidence_type=estimated, "
                 f"not {record.evidence_type.value}."
             )
+        screen_record(record)
     context_map = dict(contexts or {})
     mw_map = dict(molecular_weights or {})
     usable_estimates = [

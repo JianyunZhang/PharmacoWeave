@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import csv
 import hashlib
+from datetime import timedelta
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 import pyarrow.parquet as pq
 import yaml
-from pydantic import Field
+from pydantic import Field, FiniteFloat, model_validator
 
 from pharmacoweave.core.entities import (
     Analyte,
@@ -23,12 +24,15 @@ from pharmacoweave.core.entities import (
     Compound,
     DoseEvent,
     Observation,
+    ObservationStatus,
+    ObservationType,
     Record,
     StudyMetadata,
     Subject,
 )
 from pharmacoweave.core.evidence import IdentityLink, SourceFile
 from pharmacoweave.core.study import PharmacologyStudy
+from pharmacoweave.core.units import TIME, convert, parse_unit
 from pharmacoweave.errors import IngestError, ValidationFailed
 from pharmacoweave.version import SCHEMA_VERSION
 
@@ -74,6 +78,52 @@ class TableMappingConfig(Record):
     delimiter: str | None = None
 
 
+_WideStatus = Literal["BLQ", "missing", "above_ULOQ"]
+_DEFAULT_WIDE_STATUS_TOKENS: dict[str, _WideStatus] = {
+    "BLQ": "BLQ",
+    "<LLOQ": "BLQ",
+    ">ULOQ": "above_ULOQ",
+    "NA": "missing",
+}
+
+
+class WideConcentrationMapping(Record):
+    """One concentration cell per timepoint, with fixed or per-row sampling times."""
+
+    time_unit: str
+    time_columns: dict[str, Annotated[FiniteFloat, Field(strict=True)] | str] = Field(min_length=1)
+    status_tokens: dict[str, _WideStatus] = Field(default_factory=_DEFAULT_WIDE_STATUS_TOKENS.copy)
+
+    @model_validator(mode="after")
+    def check_columns(self) -> WideConcentrationMapping:
+        if parse_unit(self.time_unit).dimensions != TIME:
+            raise ValueError("Wide concentration time_unit must be a time unit.")
+        time_sources = list(self.time_columns.values())
+        if any(not column.strip() for column in self.time_columns) or any(
+            isinstance(source, str) and not source.strip() for source in time_sources
+        ):
+            raise ValueError("Wide concentration and time column names must be nonblank.")
+        if len(set(time_sources)) != len(time_sources):
+            raise ValueError("Wide concentration columns must use distinct times or time columns.")
+        if self.time_columns.keys() & {source for source in time_sources if isinstance(source, str)}:
+            raise ValueError("A wide column cannot hold both a concentration and a sampling time.")
+        if any(not token or token != token.strip() for token in self.status_tokens):
+            raise ValueError("Wide status tokens must be nonblank and trimmed.")
+        return self
+
+
+_WIDE_GENERATED_FIELDS = {
+    "biosamples": {
+        "sample_id",
+        "collection_time_absolute",
+        "time_since_dose",
+        "time_since_dose_unit",
+        "is_predose",
+    },
+    "observations": {"sample_id", "observation_id", "observation_type", "numeric_value", "raw_value", "status"},
+}
+
+
 class IngestMappingConfig(Record):
     """Configuration mapping raw lab files to a canonical PharmacologyStudy."""
 
@@ -82,6 +132,24 @@ class IngestMappingConfig(Record):
     study_metadata: StudyMetadata
     tables: dict[str, TableMappingConfig]
     research_use_only: Literal[True] = True
+    wide_concentration: WideConcentrationMapping | None = None
+
+    @model_validator(mode="after")
+    def check_wide_tables(self) -> IngestMappingConfig:
+        if self.wide_concentration is None:
+            return self
+        if not _WIDE_GENERATED_FIELDS.keys() <= self.tables.keys():
+            raise ValueError("wide_concentration requires both biosamples and observations mappings.")
+        samples, observations = self.tables["biosamples"], self.tables["observations"]
+        if (samples.source_file, samples.delimiter) != (observations.source_file, observations.delimiter):
+            raise ValueError("Wide biosamples and observations must use the same source_file and delimiter.")
+        for name, generated_fields in _WIDE_GENERATED_FIELDS.items():
+            table = self.tables[name]
+            configured = set(table.column_mapping.values()) | table.constants.keys() | table.value_transforms.keys()
+            conflicts = configured & generated_fields
+            if conflicts:
+                raise ValueError(f"Wide {name} generates these fields: {', '.join(sorted(conflicts))}.")
+        return self
 
 
 def _compute_sha256(path: Path) -> str:
@@ -93,7 +161,12 @@ def _compute_sha256(path: Path) -> str:
     return hasher.hexdigest()
 
 
-def _read_raw_rows(path: Path, delimiter: str | None = None) -> list[dict[str, Any]]:
+def _read_raw_rows(
+    path: Path,
+    delimiter: str | None = None,
+    *,
+    required_columns: set[str] | None = None,
+) -> tuple[list[str], list[dict[str, Any]]]:
     """Read raw tabular rows from a CSV, TSV, or Parquet file."""
     if not path.is_file():
         raise IngestError(f"Raw source file {path} does not exist.")
@@ -101,7 +174,9 @@ def _read_raw_rows(path: Path, delimiter: str | None = None) -> list[dict[str, A
     suffix = path.suffix.lower()
     if suffix == ".parquet":
         table = pq.read_table(path)
-        return table.to_pylist()
+        if required_columns is not None:
+            _check_wide_header(path, table.column_names, required_columns)
+        return table.column_names, table.to_pylist()
 
     # Plain text CSV / TSV
     delim = delimiter
@@ -110,7 +185,23 @@ def _read_raw_rows(path: Path, delimiter: str | None = None) -> list[dict[str, A
 
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f, delimiter=delim)
-        return list(reader)
+        columns = list(reader.fieldnames or [])
+        if required_columns is not None:
+            _check_wide_header(path, columns, required_columns)
+        rows = list(reader)
+        if required_columns is not None:
+            for row_number, row in enumerate(rows, 1):
+                if None in row or any(value is None for value in row.values()):
+                    raise IngestError(f"Wide data row {row_number} of {path.name} does not match its header width.")
+        return columns, rows
+
+
+def _check_wide_header(path: Path, columns: list[str], required: set[str]) -> None:
+    if len(columns) != len(set(columns)):
+        raise IngestError(f"Wide source {path.name} has duplicate column names.")
+    missing = required.difference(columns)
+    if missing:
+        raise IngestError(f"Wide source {path.name} is missing columns: {', '.join(sorted(missing))}.")
 
 
 def _cast_field(field_name: str, value: Any) -> Any:
@@ -142,6 +233,90 @@ def _cast_field(field_name: str, value: Any) -> Any:
             return [f.strip() for f in stripped.split(";") if f.strip()]
         return stripped
     return value
+
+
+def _map_row(raw_row: dict[str, Any], config: TableMappingConfig) -> dict[str, Any]:
+    entity_data: dict[str, Any] = {}
+    for raw_column, target_field in config.column_mapping.items():
+        if raw_column in raw_row:
+            value = raw_row[raw_column]
+            value = config.value_transforms.get(target_field, {}).get(str(value), value)
+            entity_data[target_field] = _cast_field(target_field, value)
+    for target_field, value in config.constants.items():
+        if entity_data.get(target_field) is None:
+            entity_data[target_field] = _cast_field(target_field, value)
+    return entity_data
+
+
+def _wide_records(
+    path: Path,
+    wide: WideConcentrationMapping,
+    samples_config: TableMappingConfig,
+    observations_config: TableMappingConfig,
+    doses: dict[str, DoseEvent],
+) -> tuple[list[Record], list[Record]]:
+    time_sources = {source for source in wide.time_columns.values() if isinstance(source, str)}
+    required = wide.time_columns.keys() | time_sources
+    required.update(samples_config.column_mapping, observations_config.column_mapping)
+    columns, rows = _read_raw_rows(path, samples_config.delimiter, required_columns=required)
+    column_numbers = {column: number for number, column in enumerate(columns, 1)}
+    samples: list[Record] = []
+    observations: list[Record] = []
+    for row_number, raw_row in enumerate(rows, 1):
+        try:
+            sample_data = _map_row(raw_row, samples_config)
+            observation_data = _map_row(raw_row, observations_config)
+            dose_id = sample_data.get("dose_event_id")
+            dose = doses.get(dose_id) if isinstance(dose_id, str) else None
+            if dose is None or dose.subject_id != sample_data.get("subject_id"):
+                raise ValueError("Wide row must reference a dose belonging to the mapped subject.")
+        except (ValueError, IngestError) as exc:
+            raise IngestError(f"Wide data row {row_number} of {path.name}: {exc}") from exc
+
+        seen_times: set[float] = set()
+        for column, source in wide.time_columns.items():
+            raw_cell = raw_row[column]
+            raw_value = None if raw_cell is None or raw_cell == "" else str(raw_cell)
+            token = raw_value.strip() if raw_value is not None else ""
+            try:
+                raw_time = raw_row[source] if isinstance(source, str) else source
+                time = _cast_field("time_since_dose", raw_time)
+                if time is None:
+                    if token:
+                        raise ValueError("A result requires a sampling time.")
+                    continue
+                if isinstance(time, bool):
+                    raise ValueError("A sampling time must be numeric.")
+                time = float(time)
+                if time in seen_times:
+                    raise ValueError("Duplicate sampling time within the same wide row.")
+                seen_times.add(time)
+                absolute_time = dose.absolute_time + timedelta(seconds=convert(time, wide.time_unit, "s"))
+                sample_id = f"wide-r{row_number}-c{column_numbers[column]}"
+                status = ObservationStatus.MISSING
+                if token:
+                    status = ObservationStatus(wide.status_tokens.get(token, ObservationStatus.QUANTIFIED))
+                value = float(token) if status is ObservationStatus.QUANTIFIED else None
+                samples.append(Biosample(
+                    **sample_data,
+                    sample_id=sample_id,
+                    collection_time_absolute=absolute_time,
+                    time_since_dose=time,
+                    time_since_dose_unit=wide.time_unit,
+                    is_predose=time < 0,
+                ))
+                observations.append(Observation(
+                    **observation_data,
+                    sample_id=sample_id,
+                    observation_id=f"{sample_id}-obs",
+                    observation_type=ObservationType.CONCENTRATION,
+                    raw_value=raw_value,
+                    numeric_value=value,
+                    status=status,
+                ))
+            except (ValueError, TypeError, OverflowError, IngestError) as exc:
+                raise IngestError(f"Wide data row {row_number}, column {column!r} of {path.name}: {exc}") from exc
+    return samples, observations
 
 
 def load_ingest_mapping(mapping_path: str | Path) -> IngestMappingConfig:
@@ -185,6 +360,7 @@ def ingest_study_from_mapping(
     source_files: list[SourceFile] = []
     seen_files: dict[str, str] = {}  # rel_path -> sha256
     loaded_entities: dict[str, list[Record]] = {table_name: [] for table_name in _MODELS}
+    wide_source = config.tables["biosamples"].source_file if config.wide_concentration is not None else None
 
     for table_name, table_config in config.tables.items():
         if table_name not in _MODELS:
@@ -208,28 +384,15 @@ def ingest_study_from_mapping(
                 SourceFile(
                     relative_path=rel_str,
                     sha256=file_hash,
-                    role=f"raw_{table_name}",
+                    role="raw_wide_concentrations" if rel_str == wide_source else f"raw_{table_name}",
                 )
             )
 
-        raw_rows = _read_raw_rows(raw_file_path, delimiter=table_config.delimiter)
+        if config.wide_concentration is not None and table_name in _WIDE_GENERATED_FIELDS:
+            continue
+        _, raw_rows = _read_raw_rows(raw_file_path, delimiter=table_config.delimiter)
         for row_idx, raw_row in enumerate(raw_rows):
-            entity_data: dict[str, Any] = {}
-
-            # 1. Apply column remapping
-            for raw_col, target_field in table_config.column_mapping.items():
-                if raw_col in raw_row:
-                    val = raw_row[raw_col]
-                    # Apply value transforms if specified
-                    if target_field in table_config.value_transforms:
-                        transform_map = table_config.value_transforms[target_field]
-                        val = transform_map.get(str(val), val)
-                    entity_data[target_field] = _cast_field(target_field, val)
-
-            # 2. Apply constants for any missing target fields
-            for target_field, const_val in table_config.constants.items():
-                if target_field not in entity_data or entity_data[target_field] is None:
-                    entity_data[target_field] = _cast_field(target_field, const_val)
+            entity_data = _map_row(raw_row, table_config)
 
             # Entity-specific adaptations
             if table_name == "subjects":
@@ -268,6 +431,20 @@ def ingest_study_from_mapping(
                     f"Row {row_idx + 1} of {table_config.source_file} failed validation for "
                     f"table {table_name} ({model_cls.__name__}): {exc}\nData: {entity_data}"
                 ) from exc
+
+    if config.wide_concentration is not None:
+        samples_config = config.tables["biosamples"]
+        doses = cast(list[DoseEvent], loaded_entities["dosing_events"])
+        doses_by_id = {dose.dose_event_id: dose for dose in doses}
+        if len(doses_by_id) != len(doses):
+            raise IngestError("Wide concentration import requires unique dose_event_id values.")
+        loaded_entities["biosamples"], loaded_entities["observations"] = _wide_records(
+            actual_base_dir / samples_config.source_file,
+            config.wide_concentration,
+            samples_config,
+            config.tables["observations"],
+            doses_by_id,
+        )
 
     study = PharmacologyStudy(
         metadata=config.study_metadata,

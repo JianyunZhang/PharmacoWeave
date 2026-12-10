@@ -30,6 +30,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
+mcp = ["mcp==1.26.0"]
 
 [project.scripts]
 pharmacoweave = "pharmacoweave.cli:main"
@@ -61,5 +62,5 @@ warn_unused_ignores = true
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = ["pyarrow.*", "pandas.*", "jinja2.*", "yaml.*", "jsonschema.*"]
+module = ["pyarrow.*", "pandas.*", "jinja2.*", "yaml.*", "jsonschema.*", "mcp.*"]
 ignore_missing_imports = true

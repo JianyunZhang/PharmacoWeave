@@ -1,0 +1,87 @@
+{
+  "format": "theraweave.compound-review",
+  "version": "0.1",
+  "reviewed": true,
+  "reviewer": "Synthetic reviewer",
+  "synthetic": true,
+  "records": [
+    {
+      "record_id": "activity-1",
+      "compound_id": "SYNTHETIC_DRUG",
+      "entity_id": "DEMO_GENE_A",
+      "namespace": "demo",
+      "taxon_id": 10090,
+      "assay_taxon_id": 10090,
+      "context_id": "synthetic_context",
+      "link_type": "direct_target",
+      "direction": "inhibit",
+      "approval_status": "investigational",
+      "assay_type": "functional",
+      "activity_type": "IC50",
+      "relation": "<=",
+      "value": 100,
+      "unit": "nM",
+      "property_kind": null,
+      "property_basis": null,
+      "indication": "synthetic phenotype",
+      "citations": [
+        "urn:synthetic:assay"
+      ],
+      "statement": "Synthetic activity bound for the file exchange test.",
+      "reviewed": true,
+      "reviewer": "Synthetic reviewer"
+    },
+    {
+      "record_id": "property-2",
+      "compound_id": "SYNTHETIC_DRUG",
+      "entity_id": "DEMO_GENE_A",
+      "namespace": "demo",
+      "taxon_id": 10090,
+      "assay_taxon_id": 10090,
+      "context_id": "synthetic_context",
+      "link_type": "property_only",
+      "direction": "unknown",
+      "approval_status": "investigational",
+      "assay_type": "unknown",
+      "activity_type": null,
+      "relation": null,
+      "value": 2.0,
+      "unit": "1",
+      "property_kind": "logP",
+      "property_basis": "predicted",
+      "indication": "synthetic phenotype",
+      "citations": [
+        "urn:synthetic:prediction"
+      ],
+      "statement": "Synthetic predicted partition coefficient.",
+      "reviewed": true,
+      "reviewer": "Synthetic reviewer"
+    },
+    {
+      "record_id": "other-3",
+      "compound_id": "OTHER_COMPOUND",
+      "entity_id": "DEMO_GENE_A",
+      "namespace": "demo",
+      "taxon_id": 10090,
+      "assay_taxon_id": 10090,
+      "context_id": "synthetic_context",
+      "link_type": "direct_target",
+      "direction": "inhibit",
+      "approval_status": "investigational",
+      "assay_type": "binding",
+      "activity_type": "Kd",
+      "relation": ">",
+      "value": 80,
+      "unit": "nM",
+      "property_kind": null,
+      "property_basis": null,
+      "indication": "synthetic phenotype",
+      "citations": [
+        "urn:synthetic:assay"
+      ],
+      "statement": "Synthetic activity bound for the file exchange test.",
+      "reviewed": false,
+      "reviewer": null
+    }
+  ]
+}

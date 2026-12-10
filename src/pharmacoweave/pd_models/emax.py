@@ -28,7 +28,7 @@ from pharmacoweave.core.numerics import (
     solve_linear_system,
     student_t_two_sided_quantile,
 )
-from pharmacoweave.core.units import CONC_AMOUNT, CONC_MASS, convert, parse_unit
+from pharmacoweave.core.units import CONC_AMOUNT, CONC_MASS, RATE, convert, parse_unit
 from pharmacoweave.errors import AnalysisError, ContractViolation, UnitError
 from pharmacoweave.pd_models.records import EffectDirection, EffectObservation
 from pharmacoweave.pd_models.specs import DIRECT_EMAX, SIGMOID_EMAX
@@ -88,6 +88,13 @@ class EffectParameter(Record):
                 raise ValueError("EC50 must use a concentration unit.")
             if self.ci_lower is not None and self.ci_lower <= 0:
                 raise ValueError("EC50 ci_lower must be positive.")
+        if self.name == "ke0":
+            if self.value <= 0:
+                raise ValueError("ke0 must be positive.")
+            if parsed.dimensions != RATE:
+                raise ValueError("ke0 must use a first-order rate unit such as 1/h.")
+            if self.ci_lower is not None and self.ci_lower <= 0:
+                raise ValueError("ke0 ci_lower must be positive.")
         if self.name == "hill":
             if self.value <= 0:
                 raise ValueError("hill must be positive.")

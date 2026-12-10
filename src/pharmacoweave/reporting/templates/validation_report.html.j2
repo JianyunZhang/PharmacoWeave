@@ -20,8 +20,9 @@
   <div class="banner">
     <strong>Research use only.</strong>
     This is a research-use report for run <code>{{ run_id }}</code>.
-    {% if nca_rows or fit_rows or emax_rows or ivive_rows or audit_summary_rows or simulation_rows %}
+    {% if nca_rows or destructive_nca or fit_rows or emax_rows or ivive_rows or audit_summary_rows or simulation_rows %}
     {% if nca_rows %}NCA was run.{% endif %}
+    {% if destructive_nca %}Destructive-sampling NCA was run.{% endif %}
     {% if fit_rows %}{{ fit_banner }}{% endif %}
     {% if emax_rows %}Direct/sigmoid Emax exposure-response fitting was run.{% endif %}
     {% if ivive_rows %}Exploratory well-stirred IVIVE was run (predicted grade).{% endif %}
@@ -36,6 +37,10 @@
   <p>Study <code>{{ study_id }}</code> · {{ data_class }} · {{ species }}</p>
   <p>{{ description }}</p>
   <h2>Inventory</h2>
+  {% if "n_selected_endpoint_rows" in counts %}
+  <p><a href="../analysis/endpoint_assessment.json">Compound endpoint assessment</a>
+    · {{ counts.n_selected_endpoint_rows }} recorded effect and toxicity rows.</p>
+  {% endif %}
   <table>
     <thead><tr><th>Item</th><th>Count</th></tr></thead>
     <tbody>
@@ -62,6 +67,28 @@
   </table>
   {% else %}
   <p>No validation errors or warnings.</p>
+  {% endif %}
+  {% if destructive_nca %}
+  <h2>Destructive-sampling NCA</h2>
+  <p>Cohort {{ destructive_nca.analysis_config.group_id }} · {{ destructive_nca.analysis_config.analyte_id }}
+    · {{ destructive_nca.analysis_config.matrix }}
+    · {{ destructive_nca.window_start_h }}–{{ destructive_nca.window_end_h }} h.</p>
+  <p>AUC (mg·h/L): {{ "%.6g"|format(destructive_nca.auc_mg_h_l) if destructive_nca.auc_mg_h_l is not none else "Withheld" }}.
+    SE (mg·h/L): {{ "%.6g"|format(destructive_nca.standard_error_mg_h_l)
+    if destructive_nca.standard_error_mg_h_l is not none else "Unavailable" }}.</p>
+  <table>
+    <thead><tr><th>Nominal time (h)</th><th>Quantified subjects</th><th>Mean (mg/L)</th></tr></thead>
+    <tbody>
+      {% for point in destructive_nca.timepoints %}
+      <tr><td>{{ point.nominal_time_h }}</td><td>{{ point.n_quantified }}</td>
+        <td>{{ "%.6g"|format(point.mean_mg_l) if point.mean_mg_l is not none else "Unavailable" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <ul>
+    {% for message in destructive_nca.warnings + destructive_nca.limitations %}<li>{{ message }}</li>{% endfor %}
+  </ul>
+  <p><a href="../analysis/destructive_nca.json">Cohort result and sample-level disposition</a></p>
   {% endif %}
   {% if nca_rows %}
   <h2>NCA</h2>
@@ -208,6 +235,34 @@
       {% endfor %}
     </tbody>
   </table>
+  {% endif %}
+  {% if effect_compartment_rows %}
+  <h2>Effect-Compartment Link Estimation (Research Use)</h2>
+  <p>Jointly estimates ke0, Emax, and EC50 with fixed E0, Hill, and declared 1-compartment IV bolus PK.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>fit_id</th><th>status</th><th>ke0</th><th>Emax</th><th>EC50</th><th>kel</th><th>t_peak(obs, h)</th><th>t_peak(Ce, h)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in effect_compartment_rows %}
+      <tr>
+        <td><code>{{ row.fit_id }}</code></td>
+        <td>{{ row.status }}</td>
+        <td>{{ row.ke0 }}</td>
+        <td>{{ row.emax }}</td>
+        <td>{{ row.ec50 }}</td>
+        <td>{{ row.kel }}</td>
+        <td>{{ row.obs_peak_h }}</td>
+        <td>{{ row.ce_peak_h }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if effect_compartment_svg %}
+  <div class="figure-card">{{ effect_compartment_svg | safe }}</div>
   {% endif %}
   {% if audit_summary_rows %}
   <h2>Prior vs. Posterior Prediction Audit</h2>

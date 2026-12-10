@@ -51,9 +51,9 @@
 
 Pint 能解析任意单位字符串，也会接受与 PK 无关的单位。核心路径改为封闭词表：时间、药物质量、体重、体积、物质的量及其组合。`kg` 表示体重；药物质量用 pg、ng、µg/ug/mcg、mg、g。因此 `mg/kg` 不会变成无量纲，也不能直接换成 `mg`。质量浓度和摩尔浓度不自动互化，因为那一步需要分子量，必须单独写出来。
 
-### 目录里的后期模块保持为预留包
+### 后期模块按已验收范围开放
 
-`population_pk`、`pbpk`、`qsp` 可以导入。0.2.6 起这三项是 partial：两阶段对数参数汇总、调用方群体结果表、显式生理表、肝加一个组织的代数稳态，以及一条线性周转闭式解可以调用。对应的 `run_in_process` 仍拒绝 NLME、全身动态 PBPK 和 QSP 网络。0.0.4 把 `pd_models`、`pkpd`、`dmpk`、`toxicology` 从 reserved 改成 partial：只有有测试的直接效应 Emax、体外记录和毒理记录可以调用。间接反应和临床建议仍然不存在。截至 0.2.5，`simulation` 覆盖单次、等剂量重复和稳态解析暴露，并可接受调用方给出的对数参数相关；这不是群体后验。等剂量且等间隔的重复给药和已声明的稳态间隔也可以做 NCA。尿药排泄按记录体积单独计算，不进入血浆梯形积分。不等剂量、稀疏采样和破坏性采样仍然拒绝。
+截至 0.2.10，`population_pk` 支持加权与不加权的两阶段汇总和调用方群体结果表。`pbpk` 支持显式生理表和肝加单一组织的代数稳态。`qsp` 提供线性、恒定抑制和浓度驱动产生项周转。`pd_models` 支持直接与 Sigmoid Emax，以及给定 `ke0` 的效应室模拟。`accepted-record` 将已验收记录接入 CLI 和结果包。三室可做静脉推注拟合与单次解析模拟。等剂量等间隔的重复给药和声明稳态已纳入部分模型的解析模拟与连续采血 NCA。尿药排泄使用记录体积单独计算。完整执行边界见[当前路线](roadmap.md)。
 
 ### 报告在分析运行之前只做数据清单
 
@@ -68,12 +68,12 @@ Pydantic 模型导出 JSON Schema，CI 比对 `schemas/` 中的文件。手写�
 | 项目 | 决定 |
 |---|---|
 | 包名 | `pharmacoweave` |
-| 版本 | 评估锁定时为 0.0.1，pre-alpha。包版本现为 0.2.6 |
+| 版本 | 评估锁定时为 0.0.1，当前发布基线为 0.2.10 |
 | 语言版本 | Python ≥ 3.11 |
 | 许可 | MIT |
 | 内存模型 | Pydantic v2，拒绝未知字段，记录不可变 |
 | 表 | CSV、TSV、Parquet；绝对时间用带时区的 ISO-8601 字符串 |
-| 数组层 | 不依赖 NumPy、SciPy、Pint、xarray。NCA 和拟合使用标准库数学 |
+| 数值内核 | NCA 和拟合使用标准库数学。pandas 带入 NumPy 作为传递依赖 |
 | 表格 | pandas DataFrame 作为观察值的平坦视图；Parquet 由 PyArrow 按列契约写出 |
 | 报告 | Jinja2 HTML。PDF 延后 |
 | 校验命令 | `pharmacoweave validate`。对象上的方法叫 `check`，以免覆盖 Pydantic 的 `BaseModel.validate` |
@@ -82,14 +82,14 @@ Pydantic 模型导出 JSON Schema，CI 比对 `schemas/` 中的文件。手写�
 
 工作名采用 **PharmacoWeave**。PharmaFoundry 不作为包名，以免和治疗发现平台的边界叠在一起。商标、域名和注册类别仍需法务审查；PyPI 名称当时空闲，不能代替这项审查。
 
-外部群体模型和 PBPK 引擎不进入 import 图。截至 0.2.6，唯一内置可执行后端是 MIT 许可的 `pharmacoweave-analytical` 子进程，交换已经验收的解析曲线。`nlmixr2` 与 PK-Sim 出现在引擎目录里，许可证被记录，调用被拒绝。调用方自备的可执行文件可以在同时给出版本和许可证文本后单独启动，并记录文件哈希；这两个引擎仍不写入依赖。0.2.6 可以汇总已有个体估计、校验调用方生理表、求解一条线性周转方程，并计算肝加一个组织的代数稳态。进程内群体后验、全身动态 PBPK 和 QSP 网络仍然不计算，见 `docs/phase4-population-pbpk-qsp.md` 第 6 节。
+唯一内置可执行后端是 MIT 许可的 `pharmacoweave-analytical` 子进程，交换已经验收的解析曲线。`nlmixr2` 与 PK-Sim 的引擎目录项记录许可证，标记为不可执行。调用方自备的可执行文件在提供版本和许可证文本后可单独启动，运行记录包含可执行文件、请求和响应的哈希。进程内群体后验、全身动态 PBPK 和 QSP 网络的边界见 [Phase 4 计划](phase4-population-pbpk-qsp.md)。
 
 ## 科学验证现状
 
 已经锁住的行为：
 
 - 单位换算，包括 1 µg/mL = 1 mg/L、1 mL/min = 0.06 L/h。
-- BLQ 行不能带数值；显式的 LLOQ/2 或 0 替换会留下审计列，且不改原始记录。
+- BLQ 行的原始观测没有定量值。显式的 LLOQ/2 等策略只写入派生记录，禁止用 0 作为代入值。
 - 静脉参数不能标成 CL/F；口服参数在 F 未知时不能标成 CL。
 - 终末相未合格时不能报告 λz、t½ 或 AUC∞。
 - 采样相对时间必须和绝对时间之差一致。
@@ -99,11 +99,13 @@ Pydantic 模型导出 JSON Schema，CI 比对 `schemas/` 中的文件。手写�
 
 评估当时尚未开始、后来已经补上的验证：带噪声数据上的参数回收、不可辨识和优化失败，以及浓度–时间、残差和浓度–效应图。数值对照使用本包冻结的十进制参考，不导入 PKNCA 或 Phoenix。
 
-截至 0.2.5 仍然没有开始的验证：
+[氟氯西林公开基准](../examples/data/flucloxacillin_fasting/README.md) 增加了人体空腹总血浆浓度的逐人 NCA 独立对照，并验证宽表转换、规范目录往返及原始 CSV 哈希传递。
+
+待验证：
 
 - 把本包结果对接到 PKNCA、Phoenix、NONMEM 或 PK-Sim 的外部数值比对。
 - SEND 映射、21 CFR Part 11 和任何监管符合性测试。
 
 ## 和规划文本的对应
 
-规划 Phase 0 的验收是：仓库可安装、CI 可运行、示例研究设计和 Schema 校验通过。该验收已在 0.0.1 完成。Phase 1 至 Phase 3 的已实现范围，以及 0.2.6 之后仍拒绝的功能，以 `docs/roadmap.md` 和 `docs/project-evaluation.md` 为准。上文对 2026-10-29 首版架构的收窄仍然有效：没有冻结参考的算法不进入公开函数，copyleft 引擎不进入 import 图。
+0.0.1 完成了 Phase 0 的安装、CI、示例研究和 Schema 验收。各阶段截至 0.2.10 的实现以[路线](roadmap.md)和[项目评估](project-evaluation.md)为准。后续算法以冻结参考和失败用例作为公开入口的验收条件。

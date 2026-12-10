@@ -1,0 +1,68 @@
+{
+  "additionalProperties": false,
+  "description": "Select one cohort and declare the nominal integration window in hours.",
+  "properties": {
+    "analysis": {
+      "const": "destructive_sampling",
+      "title": "Analysis",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "research_use_only": {
+      "const": true,
+      "default": true,
+      "title": "Research Use Only",
+      "type": "boolean"
+    },
+    "group_id": {
+      "minLength": 1,
+      "title": "Group Id",
+      "type": "string"
+    },
+    "analyte_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Analyte Id",
+      "type": "string"
+    },
+    "matrix": {
+      "minLength": 1,
+      "title": "Matrix",
+      "type": "string"
+    },
+    "nominal_times_h": {
+      "items": {
+        "ge": 0,
+        "type": "number"
+      },
+      "minItems": 2,
+      "title": "Nominal Times H",
+      "type": "array"
+    },
+    "time_tolerance_h": {
+      "ge": 0,
+      "title": "Time Tolerance H",
+      "type": "number"
+    },
+    "context_of_use": {
+      "minLength": 1,
+      "title": "Context Of Use",
+      "type": "string"
+    }
+  },
+  "required": [
+    "analysis",
+    "group_id",
+    "analyte_id",
+    "matrix",
+    "nominal_times_h",
+    "time_tolerance_h",
+    "context_of_use"
+  ],
+  "title": "DestructiveNcaConfig",
+  "type": "object"
+}

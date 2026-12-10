@@ -26,9 +26,22 @@ def test_verify_bundle_clean_passes(tmp_path: Path, repo_root: Path) -> None:
     assert result.files_checked > 10
     assert result.files_ok == result.files_checked
     assert len(result.errors) == 0
+    assert result.warnings == []
 
     lines = result.summary_lines()
     assert any("Status: PASSED" in line for line in lines)
+
+
+def test_verify_bundle_checks_manifest_digest(tmp_path: Path) -> None:
+    study = build_study()
+    bundle_dir = tmp_path / "manifest_mismatch"
+    study.export_bundle(bundle_dir, run_id="manifest_mismatch")
+    manifest = bundle_dir / "manifest.json"
+    manifest.write_bytes(manifest.read_bytes() + b"\n")
+
+    result = verify_bundle(bundle_dir)
+    assert not result.is_valid
+    assert "manifest.sha256 does not match manifest.json." in result.errors
 
 
 def test_verify_bundle_tampered_fails(tmp_path: Path) -> None:

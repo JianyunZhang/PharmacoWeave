@@ -1,0 +1,1086 @@
+{
+  "$defs": {
+    "AnalyteForm": {
+      "enum": [
+        "total",
+        "free",
+        "parent",
+        "metabolite",
+        "occupancy",
+        "unspecified"
+      ],
+      "title": "AnalyteForm",
+      "type": "string"
+    },
+    "Biosample": {
+      "additionalProperties": false,
+      "description": "A collected sample tied to one subject, one clock, and one dose event.",
+      "properties": {
+        "sample_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "subject_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "collection_time_absolute": {
+          "format": "date-time",
+          "title": "Collection Time Absolute",
+          "type": "string"
+        },
+        "time_since_dose": {
+          "title": "Time Since Dose",
+          "type": "number"
+        },
+        "time_since_dose_unit": {
+          "title": "Time Since Dose Unit",
+          "type": "string"
+        },
+        "dose_event_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Dose Event Id",
+          "type": "string"
+        },
+        "matrix": {
+          "minLength": 1,
+          "title": "Matrix",
+          "type": "string"
+        },
+        "timebase_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Timebase Id",
+          "type": "string"
+        },
+        "is_predose": {
+          "default": false,
+          "title": "Is Predose",
+          "type": "boolean"
+        },
+        "collection_site": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Collection Site"
+        }
+      },
+      "required": [
+        "sample_id",
+        "subject_id",
+        "collection_time_absolute",
+        "time_since_dose",
+        "time_since_dose_unit",
+        "dose_event_id",
+        "matrix",
+        "timebase_id"
+      ],
+      "title": "Biosample",
+      "type": "object"
+    },
+    "Compound": {
+      "additionalProperties": false,
+      "description": "A test article. A TheraWeave id is a cross-reference, not a measurement.",
+      "properties": {
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "molecular_weight": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Molecular Weight"
+        },
+        "molecular_weight_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Molecular Weight Unit"
+        },
+        "structure_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Structure Ref"
+        },
+        "formulation_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Formulation Ref"
+        },
+        "theraweave_candidate_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Theraweave Candidate Id"
+        }
+      },
+      "required": [
+        "compound_id",
+        "name"
+      ],
+      "title": "Compound",
+      "type": "object"
+    },
+    "CompoundReviewContext": {
+      "additionalProperties": false,
+      "description": "Content-addressed external context for a single study compound.",
+      "properties": {
+        "source_format": {
+          "const": "theraweave.compound-review",
+          "default": "theraweave.compound-review",
+          "title": "Source Format",
+          "type": "string"
+        },
+        "format_version": {
+          "const": "0.1",
+          "default": "0.1",
+          "title": "Format Version",
+          "type": "string"
+        },
+        "source_run_id": {
+          "minLength": 1,
+          "title": "Source Run Id",
+          "type": "string"
+        },
+        "parent_run_id": {
+          "minLength": 1,
+          "title": "Parent Run Id",
+          "type": "string"
+        },
+        "software_version": {
+          "minLength": 1,
+          "title": "Software Version",
+          "type": "string"
+        },
+        "software_fingerprint": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Software Fingerprint",
+          "type": "string"
+        },
+        "synthetic_compound_records": {
+          "title": "Synthetic Compound Records",
+          "type": "boolean"
+        },
+        "manifest_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Manifest Sha256",
+          "type": "string"
+        },
+        "compounds_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Compounds Sha256",
+          "type": "string"
+        },
+        "records": {
+          "items": {
+            "$ref": "#/$defs/CompoundReviewRecord"
+          },
+          "minItems": 1,
+          "title": "Records",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_run_id",
+        "parent_run_id",
+        "software_version",
+        "software_fingerprint",
+        "synthetic_compound_records",
+        "manifest_sha256",
+        "compounds_sha256",
+        "records"
+      ],
+      "title": "CompoundReviewContext",
+      "type": "object"
+    },
+    "CompoundReviewRecord": {
+      "additionalProperties": false,
+      "description": "The producer's classified row, including qualifiers on every reported value.",
+      "properties": {
+        "record_id": {
+          "minLength": 1,
+          "title": "Record Id",
+          "type": "string"
+        },
+        "compound_id": {
+          "minLength": 1,
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "hypothesis_id": {
+          "minLength": 1,
+          "title": "Hypothesis Id",
+          "type": "string"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "namespace": {
+          "minLength": 1,
+          "title": "Namespace",
+          "type": "string"
+        },
+        "taxon_id": {
+          "title": "Taxon Id",
+          "type": "integer"
+        },
+        "assay_taxon_id": {
+          "title": "Assay Taxon Id",
+          "type": "integer"
+        },
+        "context_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Context Id"
+        },
+        "link_type": {
+          "enum": [
+            "direct_target",
+            "pathway_only",
+            "property_only"
+          ],
+          "title": "Link Type",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "inhibit",
+            "activate",
+            "restore",
+            "unknown"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "approval_status": {
+          "enum": [
+            "approved",
+            "investigational",
+            "none",
+            "not_recorded"
+          ],
+          "title": "Approval Status",
+          "type": "string"
+        },
+        "assay_type": {
+          "enum": [
+            "binding",
+            "functional",
+            "phenotypic",
+            "cytotoxicity",
+            "unknown"
+          ],
+          "title": "Assay Type",
+          "type": "string"
+        },
+        "activity_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "Ki",
+                "Kd",
+                "IC50",
+                "EC50"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Activity Type"
+        },
+        "relation": {
+          "anyOf": [
+            {
+              "enum": [
+                "=",
+                "<",
+                ">",
+                "<=",
+                ">="
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Relation"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Unit"
+        },
+        "property_kind": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Property Kind"
+        },
+        "property_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "measured",
+                "predicted"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Property Basis"
+        },
+        "indication": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Indication"
+        },
+        "citations": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        },
+        "statement": {
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        },
+        "reviewed": {
+          "title": "Reviewed",
+          "type": "boolean"
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewer"
+        },
+        "disposition": {
+          "minLength": 1,
+          "title": "Disposition",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "repurposing_candidate": {
+          "title": "Repurposing Candidate",
+          "type": "boolean"
+        },
+        "therapeutic_recommendation": {
+          "const": false,
+          "title": "Therapeutic Recommendation",
+          "type": "boolean"
+        },
+        "potency_rank": {
+          "title": "Potency Rank",
+          "type": "null"
+        },
+        "admet_conclusion": {
+          "const": false,
+          "title": "Admet Conclusion",
+          "type": "boolean"
+        },
+        "approval_is_sufficient": {
+          "const": false,
+          "title": "Approval Is Sufficient",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "record_id",
+        "compound_id",
+        "hypothesis_id",
+        "entity_id",
+        "namespace",
+        "taxon_id",
+        "assay_taxon_id",
+        "context_id",
+        "link_type",
+        "direction",
+        "approval_status",
+        "assay_type",
+        "activity_type",
+        "relation",
+        "value",
+        "unit",
+        "property_kind",
+        "property_basis",
+        "indication",
+        "citations",
+        "statement",
+        "reviewed",
+        "reviewer",
+        "disposition",
+        "reasons",
+        "repurposing_candidate",
+        "therapeutic_recommendation",
+        "potency_rank",
+        "admet_conclusion",
+        "approval_is_sufficient"
+      ],
+      "title": "CompoundReviewRecord",
+      "type": "object"
+    },
+    "DataClass": {
+      "enum": [
+        "synthetic",
+        "preclinical_animal",
+        "clinical",
+        "literature",
+        "other"
+      ],
+      "title": "DataClass",
+      "type": "string"
+    },
+    "DoseEvent": {
+      "additionalProperties": false,
+      "description": "An administered dose. The primary amount is the actual dose, not the plan.",
+      "properties": {
+        "dose_event_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Dose Event Id",
+          "type": "string"
+        },
+        "subject_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "absolute_time": {
+          "format": "date-time",
+          "title": "Absolute Time",
+          "type": "string"
+        },
+        "dose_value": {
+          "exclusiveMinimum": 0,
+          "title": "Dose Value",
+          "type": "number"
+        },
+        "dose_unit": {
+          "title": "Dose Unit",
+          "type": "string"
+        },
+        "route": {
+          "$ref": "#/$defs/Route"
+        },
+        "formulation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Formulation"
+        },
+        "infusion_duration": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Infusion Duration"
+        },
+        "infusion_duration_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Infusion Duration Unit"
+        },
+        "body_weight_normalized_value": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Body Weight Normalized Value"
+        },
+        "body_weight_normalized_unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Body Weight Normalized Unit"
+        }
+      },
+      "required": [
+        "dose_event_id",
+        "subject_id",
+        "compound_id",
+        "absolute_time",
+        "dose_value",
+        "dose_unit",
+        "route"
+      ],
+      "title": "DoseEvent",
+      "type": "object"
+    },
+    "EndpointCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "effect",
+            "toxicity"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "n_rows": {
+          "title": "N Rows",
+          "type": "integer"
+        },
+        "n_subjects": {
+          "title": "N Subjects",
+          "type": "integer"
+        },
+        "n_quantified_subjects": {
+          "title": "N Quantified Subjects",
+          "type": "integer"
+        },
+        "by_status": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/ObservationStatus"
+          },
+          "title": "By Status",
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "n_rows",
+        "n_subjects",
+        "n_quantified_subjects",
+        "by_status"
+      ],
+      "title": "EndpointCoverage",
+      "type": "object"
+    },
+    "EndpointReadout": {
+      "additionalProperties": false,
+      "properties": {
+        "observation": {
+          "$ref": "#/$defs/Observation"
+        },
+        "sample": {
+          "$ref": "#/$defs/Biosample"
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Group Id"
+        },
+        "assay_method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assay Method"
+        },
+        "assay_qc_status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QcStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "observation",
+        "sample",
+        "group_id",
+        "assay_method",
+        "assay_qc_status"
+      ],
+      "title": "EndpointReadout",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "description": "One measured result. BLQ, missing, and invalid rows do not carry a number.",
+      "properties": {
+        "observation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "sample_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "observation_type": {
+          "$ref": "#/$defs/ObservationType"
+        },
+        "status": {
+          "$ref": "#/$defs/ObservationStatus"
+        },
+        "analyte_form": {
+          "$ref": "#/$defs/AnalyteForm",
+          "default": "unspecified"
+        },
+        "analyte_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Analyte Id"
+        },
+        "raw_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw Value"
+        },
+        "reported_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reported Value"
+        },
+        "numeric_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Numeric Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "assay_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assay Id"
+        },
+        "qc_flags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Qc Flags",
+          "type": "array"
+        },
+        "exclusion_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exclusion Reason"
+        },
+        "replicate_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Replicate Id"
+        },
+        "assay_batch_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assay Batch Id"
+        }
+      },
+      "required": [
+        "observation_id",
+        "sample_id",
+        "observation_type",
+        "status"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "ObservationStatus": {
+      "enum": [
+        "quantified",
+        "BLQ",
+        "above_ULOQ",
+        "missing",
+        "invalid"
+      ],
+      "title": "ObservationStatus",
+      "type": "string"
+    },
+    "ObservationType": {
+      "enum": [
+        "concentration",
+        "effect",
+        "toxicity"
+      ],
+      "title": "ObservationType",
+      "type": "string"
+    },
+    "QcStatus": {
+      "enum": [
+        "accepted",
+        "rejected",
+        "not_reviewed"
+      ],
+      "title": "QcStatus",
+      "type": "string"
+    },
+    "Route": {
+      "enum": [
+        "iv_bolus",
+        "iv_infusion",
+        "oral",
+        "subcutaneous",
+        "intramuscular",
+        "other"
+      ],
+      "title": "Route",
+      "type": "string"
+    },
+    "SourceFile": {
+      "additionalProperties": false,
+      "description": "Hash of one file that was read to build a study.",
+      "properties": {
+        "relative_path": {
+          "minLength": 1,
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relative_path",
+        "sha256",
+        "role"
+      ],
+      "title": "SourceFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A compound's study readouts and externally reported context with independent sources.",
+  "properties": {
+    "schema_name": {
+      "const": "pharmacoweave-endpoint-assessment",
+      "default": "pharmacoweave-endpoint-assessment",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "software_version": {
+      "title": "Software Version",
+      "type": "string"
+    },
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "design_version": {
+      "title": "Design Version",
+      "type": "string"
+    },
+    "data_class": {
+      "$ref": "#/$defs/DataClass"
+    },
+    "species": {
+      "title": "Species",
+      "type": "string"
+    },
+    "ncbi_taxon_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Ncbi Taxon Id"
+    },
+    "compound": {
+      "$ref": "#/$defs/Compound"
+    },
+    "doses": {
+      "items": {
+        "$ref": "#/$defs/DoseEvent"
+      },
+      "title": "Doses",
+      "type": "array"
+    },
+    "coverage": {
+      "items": {
+        "$ref": "#/$defs/EndpointCoverage"
+      },
+      "title": "Coverage",
+      "type": "array"
+    },
+    "readouts": {
+      "items": {
+        "$ref": "#/$defs/EndpointReadout"
+      },
+      "title": "Readouts",
+      "type": "array"
+    },
+    "study_sources": {
+      "items": {
+        "$ref": "#/$defs/SourceFile"
+      },
+      "title": "Study Sources",
+      "type": "array"
+    },
+    "compound_review": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CompoundReviewContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "efficacy_conclusion": {
+      "const": "not_assessed",
+      "default": "not_assessed",
+      "title": "Efficacy Conclusion",
+      "type": "string"
+    },
+    "research_use_only": {
+      "const": true,
+      "default": true,
+      "title": "Research Use Only",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "software_version",
+    "study_id",
+    "design_version",
+    "data_class",
+    "species",
+    "ncbi_taxon_id",
+    "compound",
+    "doses",
+    "coverage",
+    "readouts",
+    "study_sources"
+  ],
+  "title": "EndpointAssessment",
+  "type": "object"
+}

@@ -1,5 +1,7 @@
 """Write an immutable, research-use result bundle."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 import platform
@@ -9,7 +11,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import jsonschema
 
@@ -21,11 +23,12 @@ from pharmacoweave.core.provenance import (
     OmittedArtifact,
     Producer,
     ResultBundleManifest,
+    SourceBundleRef,
 )
 from pharmacoweave.core.study import PharmacologyStudy
 from pharmacoweave.core.units import CONC_AMOUNT, CONC_MASS, convert, parse_unit
 from pharmacoweave.core.validation import validate_study
-from pharmacoweave.errors import IngestError, UnitError, ValidationFailed
+from pharmacoweave.errors import AnalysisError, IngestError, UnitError, ValidationFailed
 from pharmacoweave.ingestion.tabular import (
     analyte_row,
     assay_row,
@@ -46,6 +49,7 @@ from pharmacoweave.reporting.figures import (
     concentration_effect_svg,
     concentration_time_semilog_svg,
     concentration_time_svg,
+    effect_compartment_fit_svg,
     goodness_of_fit_svg,
     residual_diagnostics_svg,
     weighted_residual_svg,
@@ -53,6 +57,12 @@ from pharmacoweave.reporting.figures import (
 from pharmacoweave.reporting.html import render_validation_report
 from pharmacoweave.schema_export import schema_directory
 from pharmacoweave.version import SCHEMA_VERSION, __version__
+
+if TYPE_CHECKING:
+    from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
+    from pharmacoweave.pd_models.effect_compartment import EffectCompartmentFitReport
+    from pharmacoweave.pk_nca.destructive import DestructiveNcaResult
+    from pharmacoweave.simulation.schedule import ScheduleExposureResult
 
 _PATHS = {
     "study_metadata": "study/study_metadata.json",
@@ -172,7 +182,7 @@ _OMITTED = (
 _ANALYSIS_NOTE = "No NCA or model fit was run."
 _LINK_POLICY = (
     "Identical subject_id text across projects is not a match. "
-    "Only review_status=accepted is eligible for a later join. This bundle does not join records."
+    "Only review_status=accepted is eligible for a later subject join. Subject links are recorded for review."
 )
 
 
@@ -193,6 +203,10 @@ def export_bundle(
     exposure_simulation: Any | None = None,
     urine_results: Sequence[Any] | None = None,
     accepted_record: Any | None = None,
+    destructive_nca: DestructiveNcaResult | None = None,
+    schedule_exposure: ScheduleExposureResult | None = None,
+    effect_compartment_fit: EffectCompartmentFitReport | None = None,
+    endpoint_assessment: EndpointAssessment | None = None,
 ) -> ResultBundleManifest:
     """Validate ``study`` and write a new bundle directory.
 
@@ -210,6 +224,14 @@ def export_bundle(
     report = validate_study(study, mode=mode)
     if not report.ok:
         raise ValidationFailed(report)
+    if destructive_nca is not None and destructive_nca.study_id != study.metadata.study_id:
+        raise AnalysisError("The destructive NCA result must belong to the bundle study.")
+    if endpoint_assessment is not None:
+        from pharmacoweave.integrations.endpoint_assessment import assess_endpoints
+
+        local_readouts = assess_endpoints(study, endpoint_assessment.compound.compound_id)
+        if local_readouts != endpoint_assessment.model_copy(update={"compound_review": None}):
+            raise AnalysisError("The endpoint assessment must match the bundle study, doses and source observations.")
     destination = Path(path)
     if destination.exists():
         raise IngestError(f"{destination} already exists. Each run writes a new directory.")
@@ -231,6 +253,10 @@ def export_bundle(
             exposure_simulation=exposure_simulation,
             urine_results=urine_results,
             accepted_record=accepted_record,
+            destructive_nca=destructive_nca,
+            schedule_exposure=schedule_exposure,
+            effect_compartment_fit=effect_compartment_fit,
+            endpoint_assessment=endpoint_assessment,
         )
     except Exception:
         shutil.rmtree(destination, ignore_errors=True)
@@ -254,6 +280,10 @@ def _write_bundle(
     exposure_simulation: Any | None = None,
     urine_results: Sequence[Any] | None = None,
     accepted_record: Any | None = None,
+    destructive_nca: DestructiveNcaResult | None = None,
+    schedule_exposure: ScheduleExposureResult | None = None,
+    effect_compartment_fit: EffectCompartmentFitReport | None = None,
+    endpoint_assessment: EndpointAssessment | None = None,
 ) -> ResultBundleManifest:
     created_at = datetime.now(UTC)
     counts = _counts(study, report, adme_records=adme_records, tox_endpoints=tox_endpoints)
@@ -264,6 +294,12 @@ def _write_bundle(
         counts["n_prediction_audit_skipped"] = len(prediction_audit.skipped)
     if exposure_simulation is not None:
         counts["n_simulated_times"] = len(exposure_simulation.curve)
+    if schedule_exposure is not None:
+        counts["n_schedule_doses"] = schedule_exposure.n_doses
+        counts["n_schedule_simulated_times"] = len(schedule_exposure.curve)
+    if effect_compartment_fit is not None:
+        counts["n_effect_compartment_points"] = len(effect_compartment_fit.points)
+        counts["n_effect_compartment_omitted"] = len(effect_compartment_fit.omitted)
     _write_json(destination / _PATHS["study_metadata"], json.loads(study.metadata.model_dump_json()))
     write_named_table(destination / _PATHS["subjects"], "subjects", [subject_row(item) for item in study.subjects])
     write_named_table(destination / _PATHS["compounds"], "compounds", [compound_row(item) for item in study.compounds])
@@ -304,6 +340,10 @@ def _write_bundle(
         write_named_table(destination / _PATHS[role], "observations", partitioned[kind])
 
     paths = dict(_PATHS)
+    if endpoint_assessment is not None:
+        paths["endpoint_assessment"] = "analysis/endpoint_assessment.json"
+        _write_json(destination / paths["endpoint_assessment"], endpoint_assessment.model_dump(mode="json"))
+        counts["n_selected_endpoint_rows"] = len(endpoint_assessment.readouts)
     if study.urine_collections:
         paths["urine_collections"] = "experimental/urine_collections.parquet"
     if adme_records is not None:
@@ -331,9 +371,15 @@ def _write_bundle(
             exposure_simulation,
             urine_results,
             accepted_record,
+            destructive_nca,
+            schedule_exposure,
+            effect_compartment_fit,
+            endpoint_assessment,
         )
     )
     notes: list[str] = []
+    if endpoint_assessment is not None:
+        notes.append(f"Described observed endpoint coverage for compound {endpoint_assessment.compound.compound_id}.")
     if nca_parameters is not None:
         notes.append("Single-dose NCA was run.")
     if fits is not None:
@@ -354,8 +400,19 @@ def _write_bundle(
             "Exploratory single-dose exposure simulation was run from declared parameters. "
             "The curve stays predicted and is not a dosing recommendation."
         )
+    if schedule_exposure is not None:
+        notes.append(
+            "Exploratory explicit-schedule linear superposition was run from declared parameters. "
+            "The curve stays predicted and is not a dosing recommendation."
+        )
+    if effect_compartment_fit is not None:
+        notes.append(
+            "Exploratory effect-compartment link (ke0, Emax, EC50) estimation was run under declared 1c IV bolus PK."
+        )
     if accepted_record is not None:
         notes.append("An accepted record was evaluated. The stored JSON is that function result.")
+    if destructive_nca is not None:
+        notes.append("Destructive-sampling NCA was run over a declared window using independent cohort means.")
     if blq_policy is not None and not notes:
         notes.append("Derived observations were materialized under an explicit BLQ policy.")
 
@@ -364,6 +421,8 @@ def _write_bundle(
         estimation_methods.update(item.fit.estimation_method for item in fits)
     if emax_fits is not None:
         estimation_methods.update(item.fit.estimation_method for item in emax_fits)
+    if effect_compartment_fit is not None:
+        estimation_methods.add(effect_compartment_fit.fit.estimation_method)
 
     _write_json(
         destination / _PATHS["analysis_parameters"],
@@ -394,6 +453,7 @@ def _write_bundle(
         adme_records=adme_records,
         tox_endpoints=tox_endpoints,
         ivive_predictions=ivive_predictions,
+        effect_compartment_fits=None if effect_compartment_fit is None else [effect_compartment_fit],
     )
     counts["n_pharmacology_evidence"] = len(exchange.records)
     _write_json(destination / _PATHS["pharmacology_evidence"], json.loads(exchange.model_dump_json()))
@@ -538,6 +598,32 @@ def _write_bundle(
         paths["accepted_record"] = accepted_path
         _write_json(destination / accepted_path, _json_ready(accepted_record))
         omitted = [item for item in omitted if item.role != "accepted_record"]
+    if destructive_nca is not None:
+        paths["destructive_nca"] = "analysis/destructive_nca.json"
+        _write_json(destination / paths["destructive_nca"], destructive_nca.model_dump(mode="json"))
+    if schedule_exposure is not None:
+        schedule_path = "analysis/schedule_exposure.json"
+        paths["schedule_exposure"] = schedule_path
+        _write_json(destination / schedule_path, json.loads(schedule_exposure.model_dump_json()))
+    effect_comp_svg_text: str | None = None
+    if effect_compartment_fit is not None:
+        eff_comp_path = "analysis/effect_compartment_fit.json"
+        paths["effect_compartment_fit"] = eff_comp_path
+        _write_json(destination / eff_comp_path, json.loads(effect_compartment_fit.model_dump_json()))
+        if effect_compartment_fit.points:
+            ke0_est = next((e.value for e in effect_compartment_fit.estimates if e.name == "ke0"), None)
+            eff_comp_fig_path = "figures/effect_compartment_fit.svg"
+            paths["effect_compartment_figure"] = eff_comp_fig_path
+            effect_comp_svg_text = effect_compartment_fit_svg(
+                effect_compartment_fit.points,
+                fit_id=effect_compartment_fit.fit.fit_id,
+                effect_unit=effect_compartment_fit.e0_unit,
+                concentration_unit=effect_compartment_fit.points[0].concentration_unit,
+                ke0_per_h=ke0_est,
+            )
+            eff_comp_file = destination / eff_comp_fig_path
+            eff_comp_file.parent.mkdir(parents=True, exist_ok=True)
+            eff_comp_file.write_text(effect_comp_svg_text, encoding="utf-8")
 
     html = render_validation_report(
         study,
@@ -549,18 +635,21 @@ def _write_bundle(
         version=__version__,
         schema_version=SCHEMA_VERSION,
         nca_parameters=nca_parameters,
+        destructive_nca=destructive_nca,
         fit_rows=_fit_rows(fits),
         emax_rows=_emax_rows(emax_fits),
+        effect_compartment_rows=_effect_compartment_rows(effect_compartment_fit),
         semilog_svg=semilog_text,
         goodness_of_fit_svg=gof_text,
         residual_diagnostics_svg=residual_text,
         weighted_residuals_svg=wres_text,
         concentration_effect_svg=effect_svg_text,
+        effect_compartment_svg=effect_comp_svg_text,
         ivive_rows=_ivive_rows(ivive_predictions),
         audit_summary_rows=_audit_summary_rows(prediction_audit),
         audit_entry_rows=_audit_entry_rows(prediction_audit),
         audit_skipped_rows=_audit_skipped_rows(prediction_audit),
-        simulation_rows=_simulation_rows(exposure_simulation),
+        simulation_rows=_simulation_rows(exposure_simulation, schedule_exposure),
     )
     report_path = destination / _PATHS["validation_report"]
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -575,6 +664,13 @@ def _write_bundle(
         )
         for role, relative in paths.items()
     ]
+    source_bundles = []
+    if endpoint_assessment is not None and endpoint_assessment.compound_review is not None:
+        review = endpoint_assessment.compound_review
+        source_bundles.append(SourceBundleRef(
+            schema_name=review.source_format, schema_version=review.format_version,
+            source_project="theraweave", source_run_id=review.source_run_id, uri=f"urn:sha256:{review.manifest_sha256}",
+        ))
     manifest = ResultBundleManifest(
         run_id=run_id,
         study_id=study.metadata.study_id,
@@ -582,6 +678,7 @@ def _write_bundle(
         producer=Producer(version=__version__),
         files=files,
         data=paths,
+        source_bundles=source_bundles,
         omitted=omitted,
         analysis_executed=analysis_executed,
         warnings=[issue.message for issue in report.issues if issue.severity == "warning"],
@@ -607,10 +704,20 @@ def _build_evidence_exchange(
     tox_endpoints: Sequence[Any] | None,
     ivive_predictions: Sequence[Any] | None = None,
     urine_results: Sequence[Any] | None = None,
+    effect_compartment_fits: Sequence[Any] | None = None,
 ) -> EvidenceExchange:
     has_run_sources = any(
         item is not None
-        for item in (nca_parameters, fits, emax_fits, adme_records, tox_endpoints, ivive_predictions, urine_results)
+        for item in (
+            nca_parameters,
+            fits,
+            emax_fits,
+            adme_records,
+            tox_endpoints,
+            ivive_predictions,
+            urine_results,
+            effect_compartment_fits,
+        )
     )
     if not has_run_sources:
         return EvidenceExchange(records=list(study.external_evidence))
@@ -626,6 +733,7 @@ def _build_evidence_exchange(
         tox_endpoints=tox_endpoints,
         ivive_predictions=ivive_predictions,
         urine_results=urine_results,
+        effect_compartment_fits=effect_compartment_fits,
     )
     merged: list[EvidenceRecord] = list(study.external_evidence)
     seen = {record.evidence_id for record in merged}
@@ -1075,25 +1183,55 @@ def _emax_rows(emax_fits: Sequence[Any] | None) -> list[dict[str, str]]:
     return rows
 
 
-def _simulation_rows(result: Any | None) -> list[dict[str, str]]:
-    if result is None:
+def _effect_compartment_rows(report: Any | None) -> list[dict[str, str]]:
+    if report is None:
         return []
-    threshold = "not requested"
-    if result.time_above_threshold_h is not None:
-        threshold = f"{result.time_above_threshold_h:.6g} h"
+    by_name = {est.name: est for est in report.estimates}
     return [
         {
-            "simulation_id": result.simulation_id,
-            "model_id": result.model_id,
-            "cmax": f"{result.cmax:.6g} {result.concentration_unit}",
-            "tmax_h": f"{result.tmax_h:.6g}",
-            "auc_inf": f"{result.auc_inf:.6g} {result.auc_unit}",
-            "half_life_h": f"{result.half_life_h:.6g}",
-            "time_above": threshold,
-            "evidence_type": result.evidence_type,
-            "dosing_recommendation": "false",
+            "fit_id": report.fit.fit_id,
+            "status": report.diagnostic.status.value,
+            "ke0": _fmt_param_with_unit(by_name.get("ke0")),
+            "emax": _fmt_param_with_unit(by_name.get("Emax")),
+            "ec50": _fmt_param_with_unit(by_name.get("EC50")),
+            "kel": f"{report.kel_per_h:.6g} 1/h",
+            "obs_peak_h": "" if report.observed_peak_time_h is None else f"{report.observed_peak_time_h:.6g}",
+            "ce_peak_h": "" if report.predicted_ce_peak_time_h is None else f"{report.predicted_ce_peak_time_h:.6g}",
         }
     ]
+
+
+def _simulation_rows(
+    exposure_simulation: Any | None = None,
+    schedule_exposure: Any | None = None,
+) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    for result in (exposure_simulation, schedule_exposure):
+        if result is None:
+            continue
+        threshold = "not requested"
+        if result.time_above_threshold_h is not None:
+            threshold = f"{result.time_above_threshold_h:.6g} h"
+        if result.auc_inf is not None:
+            auc_text = f"{result.auc_inf:.6g} {result.auc_unit}"
+        elif getattr(result, "auc_tau", None) is not None:
+            auc_text = f"{result.auc_tau:.6g} {result.auc_unit} (tau)"
+        else:
+            auc_text = "omitted (steady state)"
+        rows.append(
+            {
+                "simulation_id": result.simulation_id,
+                "model_id": result.model_id,
+                "cmax": f"{result.cmax:.6g} {result.concentration_unit}",
+                "tmax_h": f"{result.tmax_h:.6g}",
+                "auc_inf": auc_text,
+                "half_life_h": f"{result.half_life_h:.6g}",
+                "time_above": threshold,
+                "evidence_type": result.evidence_type,
+                "dosing_recommendation": "false",
+            }
+        )
+    return rows
 
 
 def _ivive_rows(predictions: Sequence[Any] | None) -> list[dict[str, str]]:

@@ -1,0 +1,31 @@
+{
+  "created_at": "2026-12-10T04:42:43.294364+00:00",
+  "files": [
+    {
+      "path": "compounds.json",
+      "sha256": "3cf89891293da5d63552c20077273a1b2241235604bdc0782dd5714c7e56e7d8",
+      "size": 3397
+    },
+    {
+      "path": "context.json",
+      "sha256": "0edc049b336b02760d95a6b54d54a9489371bf54a4000d65b0e415aa9160a7e4",
+      "size": 719
+    },
+    {
+      "path": "limits.json",
+      "sha256": "e5e628aa1812f0b46912b683199076cd8eabe297bc2099e1f32d2b041d959204",
+      "size": 196
+    }
+  ],
+  "format": "theraweave.compound-review",
+  "format_version": "0.1",
+  "identity": {
+    "parent_run_id": "assessment-preview-5a1e60f8a74c89b060615268",
+    "synthetic": true
+  },
+  "network_used": false,
+  "run_id": "compound-review-a8f8e6cc31f4f91a9ac48222",
+  "software_fingerprint": "6e50f2c0e53aabba259c2c808a03150c8f3c119dd1a5aa87a01be57a1b5f9bee",
+  "software_version": "0.1.0.dev0",
+  "status": "complete"
+}

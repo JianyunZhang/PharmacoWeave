@@ -30,7 +30,7 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "P0",
         "available",
         "Read and write study directories (CSV, TSV, Parquet) and declarative ingest_mapping.yaml "
-        "preserving raw file SHA-256.",
+        "including wide concentration mapping and raw file SHA-256 carried through study directories.",
     ),
     ModuleStatus(
         "bioanalysis",
@@ -44,7 +44,7 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "available",
         "Single-dose rich-serial NCA for IV bolus, IV infusion, and extravascular routes, "
         "equal-dose equal-interval and declared steady-state interval NCA, "
-        "and urine excretion amount plus renal clearance kept separate from plasma AUC.",
+        "finite-window AUC for single-dose destructive cohorts, and separate urine excretion NCA.",
     ),
     ModuleStatus(
         "pk_models",
@@ -69,7 +69,8 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "integrations",
         "P0",
         "available",
-        "Evidence guards, PharmacologyEvidence export, prediction audit, and multi-scale Ephys/Omics "
+        "Compound-level PD/toxicity assessment, TheraWeave compound-review 0.1 import, optional read-only stdio MCP, "
+        "evidence guards, PharmacologyEvidence export, prediction audit, and multi-scale Ephys/Omics "
         "time alignment with clock sync checks. A caller-supplied executable starts only with a file, "
         "version, and license text; nlmixr2 and PK-Sim stay unlaunched.",
     ),
@@ -77,14 +78,15 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "pd_models",
         "P1",
         "partial",
-        "Original-scale nonlinear LS for direct and sigmoid Emax, plus a predicted effect-compartment "
-        "curve driven by the IV bolus solution. Indirect response is not fitted.",
+        "Original-scale nonlinear LS for direct/sigmoid Emax, effect-compartment forward curve, "
+        "and ke0/Emax/EC50 link estimation under fixed E0/Hill and 1c IV bolus PK. Indirect response is not fitted.",
     ),
     ModuleStatus(
         "pkpd",
         "P1",
         "partial",
-        "Links observed direct effects to explicit concentrations for direct/sigmoid Emax. Lag and indirect refused.",
+        "Links observed effects to explicit concentrations (direct/sigmoid Emax) and 1c IV bolus PK "
+        "(effect-compartment ke0 estimation). Lag-time and indirect response remain refused.",
     ),
     ModuleStatus(
         "dmpk",
@@ -124,8 +126,9 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "simulation",
         "P4",
         "partial",
-        "Single-dose, repeated-dose, and steady-state analytical exposure intervals. "
-        "Three-compartment IV bolus is single-dose only. "
+        "Single-dose, repeated-dose, steady-state, and explicit unequal-dose/unequal-interval superposition "
+        "analytical exposure curves (including piecewise Cmax/Tmax and time above threshold). "
+        "Three-compartment IV bolus is single-dose and explicit-schedule only. "
         "Optional caller-supplied log-parameter correlation. Not a dosing regimen or a population model.",
     ),
 )

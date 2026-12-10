@@ -1,0 +1,483 @@
+{
+  "$defs": {
+    "DiagnosticRecord": {
+      "additionalProperties": false,
+      "description": "A model diagnostic. Pass requires limitations to be written down.",
+      "properties": {
+        "fit_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Fit Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/DiagnosticStatus"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/Metric"
+          },
+          "title": "Metrics",
+          "type": "array"
+        }
+      },
+      "required": [
+        "fit_id",
+        "status"
+      ],
+      "title": "DiagnosticRecord",
+      "type": "object"
+    },
+    "DiagnosticStatus": {
+      "enum": [
+        "not_run",
+        "pass",
+        "warning",
+        "fail"
+      ],
+      "title": "DiagnosticStatus",
+      "type": "string"
+    },
+    "EffectCompartmentFittedPoint": {
+      "additionalProperties": false,
+      "description": "Observed effect alongside predicted plasma and effect-site concentrations.",
+      "properties": {
+        "effect_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Effect Id",
+          "type": "string"
+        },
+        "time_h": {
+          "title": "Time H",
+          "type": "number"
+        },
+        "observed_effect": {
+          "title": "Observed Effect",
+          "type": "number"
+        },
+        "effect_unit": {
+          "title": "Effect Unit",
+          "type": "string"
+        },
+        "predicted_plasma_conc": {
+          "title": "Predicted Plasma Conc",
+          "type": "number"
+        },
+        "predicted_effect_site_conc": {
+          "title": "Predicted Effect Site Conc",
+          "type": "number"
+        },
+        "concentration_unit": {
+          "title": "Concentration Unit",
+          "type": "string"
+        },
+        "predicted_effect": {
+          "title": "Predicted Effect",
+          "type": "number"
+        },
+        "residual": {
+          "title": "Residual",
+          "type": "number"
+        },
+        "evidence_grade": {
+          "const": "predicted",
+          "default": "predicted",
+          "title": "Evidence Grade",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect_id",
+        "time_h",
+        "observed_effect",
+        "effect_unit",
+        "predicted_plasma_conc",
+        "predicted_effect_site_conc",
+        "concentration_unit",
+        "predicted_effect",
+        "residual"
+      ],
+      "title": "EffectCompartmentFittedPoint",
+      "type": "object"
+    },
+    "EffectCompartmentOmittedObservation": {
+      "additionalProperties": false,
+      "description": "One observation excluded from the effect-compartment nonlinear fit.",
+      "properties": {
+        "effect_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Effect Id",
+          "type": "string"
+        },
+        "time_h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time H"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "effect_id",
+        "reason"
+      ],
+      "title": "EffectCompartmentOmittedObservation",
+      "type": "object"
+    },
+    "EffectParameter": {
+      "additionalProperties": false,
+      "description": "One direct-effect parameter. EC50 is a concentration, not a clearance.",
+      "properties": {
+        "fit_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Fit Id",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "fixed": {
+          "title": "Fixed",
+          "type": "boolean"
+        },
+        "estimation_method": {
+          "minLength": 1,
+          "title": "Estimation Method",
+          "type": "string"
+        },
+        "standard_error": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Standard Error"
+        },
+        "ci_lower": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ci Lower"
+        },
+        "ci_upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ci Upper"
+        },
+        "ci_level": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ci Level"
+        }
+      },
+      "required": [
+        "fit_id",
+        "name",
+        "value",
+        "unit",
+        "fixed",
+        "estimation_method"
+      ],
+      "title": "EffectParameter",
+      "type": "object"
+    },
+    "Metric": {
+      "additionalProperties": false,
+      "description": "One named diagnostic number.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "title": "Metric",
+      "type": "object"
+    },
+    "ModelFit": {
+      "additionalProperties": false,
+      "description": "One fit against one dataset. Fits are appended, not overwritten.",
+      "properties": {
+        "fit_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Fit Id",
+          "type": "string"
+        },
+        "model_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "dataset_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "software_version": {
+          "minLength": 1,
+          "title": "Software Version",
+          "type": "string"
+        },
+        "estimation_method": {
+          "minLength": 1,
+          "title": "Estimation Method",
+          "type": "string"
+        },
+        "context_of_use": {
+          "minLength": 10,
+          "title": "Context Of Use",
+          "type": "string"
+        },
+        "diagnostic_status": {
+          "$ref": "#/$defs/DiagnosticStatus",
+          "default": "not_run"
+        },
+        "converged": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Converged"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "fit_id",
+        "model_id",
+        "dataset_id",
+        "software_version",
+        "estimation_method",
+        "context_of_use"
+      ],
+      "title": "ModelFit",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Serialized output contract for an effect-compartment estimation run.",
+  "properties": {
+    "schema_name": {
+      "const": "pharmacoweave-effect-compartment-fit",
+      "default": "pharmacoweave-effect-compartment-fit",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "0.1.0",
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "context_of_use": {
+      "title": "Context Of Use",
+      "type": "string"
+    },
+    "fit": {
+      "$ref": "#/$defs/ModelFit"
+    },
+    "diagnostic": {
+      "$ref": "#/$defs/DiagnosticRecord"
+    },
+    "estimates": {
+      "items": {
+        "$ref": "#/$defs/EffectParameter"
+      },
+      "title": "Estimates",
+      "type": "array"
+    },
+    "points": {
+      "items": {
+        "$ref": "#/$defs/EffectCompartmentFittedPoint"
+      },
+      "title": "Points",
+      "type": "array"
+    },
+    "omitted": {
+      "items": {
+        "$ref": "#/$defs/EffectCompartmentOmittedObservation"
+      },
+      "title": "Omitted",
+      "type": "array"
+    },
+    "dose_mg": {
+      "title": "Dose Mg",
+      "type": "number"
+    },
+    "clearance_l_h": {
+      "title": "Clearance L H",
+      "type": "number"
+    },
+    "volume_l": {
+      "title": "Volume L",
+      "type": "number"
+    },
+    "kel_per_h": {
+      "title": "Kel Per H",
+      "type": "number"
+    },
+    "e0": {
+      "title": "E0",
+      "type": "number"
+    },
+    "e0_unit": {
+      "title": "E0 Unit",
+      "type": "string"
+    },
+    "hill": {
+      "title": "Hill",
+      "type": "number"
+    },
+    "observed_peak_time_h": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Observed Peak Time H"
+    },
+    "predicted_ce_peak_time_h": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Predicted Ce Peak Time H"
+    },
+    "hysteresis_detected": {
+      "default": false,
+      "title": "Hysteresis Detected",
+      "type": "boolean"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    },
+    "constitutes_dosing_recommendation": {
+      "const": false,
+      "default": false,
+      "title": "Constitutes Dosing Recommendation",
+      "type": "boolean"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "context_of_use",
+    "fit",
+    "diagnostic",
+    "dose_mg",
+    "clearance_l_h",
+    "volume_l",
+    "kel_per_h",
+    "e0",
+    "e0_unit",
+    "hill",
+    "limitations"
+  ],
+  "title": "EffectCompartmentFitReport",
+  "type": "object"
+}

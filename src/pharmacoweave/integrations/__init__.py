@@ -11,6 +11,7 @@ from pharmacoweave.integrations.alignment import (
     align_cross_project_endpoint,
     align_study_cross_project_evidence,
 )
+from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment, assess_endpoints
 from pharmacoweave.integrations.ephysweave import attach_neural_endpoints, read_neural_endpoint
 from pharmacoweave.integrations.external_backends import (
     describe_engine,
@@ -22,6 +23,7 @@ from pharmacoweave.integrations.omicsweave import attach_biomarker_evidence
 from pharmacoweave.integrations.pharmacology_evidence import (
     collect_run_evidence,
     evidence_from_adme,
+    evidence_from_effect_compartment,
     evidence_from_emax,
     evidence_from_ivive,
     evidence_from_nca,
@@ -37,11 +39,13 @@ STATUS = status("integrations")
 
 __all__ = [
     "AlignedEndpointRecord",
+    "EndpointAssessment",
     "MultiScaleAlignmentReport",
     "RejectedAlignment",
     "STATUS",
     "align_cross_project_endpoint",
     "align_study_cross_project_evidence",
+    "assess_endpoints",
     "attach_biomarker_evidence",
     "attach_candidate_bundle",
     "attach_neural_endpoints",
@@ -49,6 +53,7 @@ __all__ = [
     "collect_run_evidence",
     "describe_engine",
     "evidence_from_adme",
+    "evidence_from_effect_compartment",
     "evidence_from_emax",
     "evidence_from_ivive",
     "evidence_from_nca",

@@ -5,6 +5,11 @@ indirect-response estimation are refused.
 """
 
 from pharmacoweave.core.roadmap import status
+from pharmacoweave.pd_models.effect_compartment import (
+    EffectCompartmentFitReport,
+    EffectCompartmentFitRequest,
+    fit_study_effect_compartment,
+)
 from pharmacoweave.pkpd.link import (
     DirectEmaxRequest,
     ExposureKind,
@@ -14,6 +19,7 @@ from pharmacoweave.pkpd.link import (
     fit_effect_lag,
     fit_indirect_response,
     fit_linked_direct_emax,
+    fit_linked_effect_compartment,
     link_direct_effects,
 )
 
@@ -22,6 +28,8 @@ STATUS = status("pkpd")
 __all__ = [
     "STATUS",
     "DirectEmaxRequest",
+    "EffectCompartmentFitReport",
+    "EffectCompartmentFitRequest",
     "ExposureKind",
     "ExposureValue",
     "LinkedDirectEffects",
@@ -29,5 +37,7 @@ __all__ = [
     "fit_effect_lag",
     "fit_indirect_response",
     "fit_linked_direct_emax",
+    "fit_linked_effect_compartment",
+    "fit_study_effect_compartment",
     "link_direct_effects",
 ]

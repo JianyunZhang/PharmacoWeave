@@ -1,8 +1,8 @@
 # PharmacoWeave / PharmaFoundry：定量药理学平台架构与多系统协作规划
 
 > **文档类型**：项目立项与技术架构设计（Markdown）  
-> **版本**：v0.1 — 2026-10-30；完成状态注记更新于 2026-11-10  
-> **项目状态**：仓库已建立。包名采用 PharmacoWeave。立项 Phase 0–3 已可运行。Phase 4 原文中的重型 PopPK、PBPK 与 QSP 未实现；收窄后的切片完成至 0.2.5，五项有限函数完成于 0.2.6。对照表见 `docs/project-evaluation.md` 与 `docs/roadmap.md`。  
+> **修订日期**　2026-12-10。本文保留 2026-10-30 立项时的分期，补入当前职责、数据交接和验收顺序。<br>
+> **项目状态**　包版本为 0.2.10。工作区另有破坏性采样 NCA、不规则给药模拟、限定模型的效应室拟合，以及本次新增的药效终点盘点与化合物交接。完整能力和验证范围见[设计评估](project-evaluation.md)。<br>
 > **候选项目名**：**PharmacoWeave**（已采用的包名）或 **PharmaFoundry**（未采用）  
 > **建议定位**：*A Python Toolkit for Quantitative Pharmacology, DMPK, PK/PD Modeling and Translational Evidence*
 
@@ -12,7 +12,7 @@
 
 ### 1.1 建议结论
 
-建议**新建一个独立 Git 仓库与 Python 分发包**，专门承载药代动力学（PK）、药效学（PD）、药物代谢与药代动力学（DMPK）、毒理学及定量系统药理学（QSP）相关实验数据处理、模型估计、模拟、验证和报告输出。
+PharmacoWeave 的首要问题是，给定已确定的受试药物和研究方案，实际给了什么药，测到了哪些暴露、药效和毒理终点，这些数据支持估计哪些参数。研究可以从独立药理实验开始，也可以接收 TheraWeave 的化合物审查资料。靶点发现、干预方向、模态选择与分子设计属于上游。项目保留独立 Python 包和实验数据模型，后续模型按终点和可用验证数据排期。
 
 保留如下职责边界：
 
@@ -74,13 +74,12 @@ flowchart TB
 
 ### 2.3 典型跨项目工作流
 
-**工作流 A：靶点发现与候选优化**
+**工作流 A　评价已确定药物的实验终点**
 
-1. OmicsWeave 输出候选靶点、通路及可追溯的组学证据。
-2. TheraWeave 结合外部知识、靶点作用模式和治疗模态筛选候选方案。
-3. 药理实验产生血浆/组织浓度、PD 指标、ADME 与毒理数据。
-4. PharmacoWeave 完成 NCA、模型拟合、暴露–效应与安全性证据评估。
-5. 经审核的药理结果以新 Evidence 记录回流 TheraWeave，辅助候选再评价。
+1. 实验负责人在 `compounds` 登记受试物及已知制剂。若来源为 TheraWeave，在 `theraweave_candidate_id` 登记已核实的上游化合物 ID。给药、采样和测量由本研究分别登记。
+2. 需要上游背景时，接收 `review-compounds` 归档及其清单摘要。PharmacoWeave 按登记映射取出该药物的审查记录，保留测定物种、引用、单位和不等号。一个候选可以尚无给药或读数。
+3. 按受试者、实际给药和取样时钟核对药效与毒理读数。已有数值、缺测、删失和排除各自保留。选择 NCA、直接 Emax 或限定效应室模型时，另行提供对应分析输入与假设。
+4. 药理结果包提供原始观测、估计、预测、诊断和来源。回到 TheraWeave 的正式验证反馈还需给出人工审查的计划及版本、预定对照和主要终点判据。当前可以交付文件，自动登记反馈属于后续工作。
 
 **工作流 B：药物干预后的多组学机制**
 
@@ -320,6 +319,8 @@ results/
 
 ### 7.2 主要接口清单
 
+下表是生态的长期接口职责。当前上游确实产出的化合物文件是 `theraweave.compound-review` 0.1 归档，接收方的通用证据文件另用 `pharmacology-evidence-exchange` 0.1.0。两者的载荷、用途和读取入口见[互操作规范](interoperability.md)。
+
 | 起点 → 终点 | 数据契约 | 必须避免的误用 |
 |---|---|---|
 | OmicsWeave → PharmacoWeave | `BiomarkerEvidence`、`PathwayEvidence`、`Metabolite/FluxObservation` | 把 MFA 通量直接当作药物浓度或药效参数 |
@@ -343,23 +344,26 @@ results/
 - 明确区分 `not_measured`、`missing`、`negative_result`、`BLQ`、`failed_qc`。
 - Evidence 可以作为研发决策支持，**不自动转化为治疗推荐、临床方案或已验证因果结论**。
 
-### 7.5 Python API（未来目标，非现有可运行代码）
+### 7.5 已实现的 Python 入口
 
 ```python
 from pharmacoweave import PharmacologyStudy
-from pharmacoweave.integrations import import_candidate_bundle
+from pharmacoweave.integrations.endpoint_assessment import assess_endpoints
 
-study = PharmacologyStudy.from_files(
-    "data/experiment_001/",
-    validate_schema=True,
-)
-
-study.attach_candidates(import_candidate_bundle("theraweave_candidates/"))
-nca = study.run_nca(config="configs/nca.yaml")
-study.export_bundle("results/study_001_run_001/")
+study = PharmacologyStudy.from_files("examples/data/iv_bolus_single_dose")
+assessment = assess_endpoints(study, "PW-0001")
+nca = study.run_nca("configs/nca_single_dose_iv.yaml")
+study.export_bundle("results/iv-endpoint-review", run_id="iv-endpoint-review",
+                    endpoint_assessment=assessment, nca_parameters=nca)
 ```
 
-正式 API 应在 MVP 验证后冻结；早期优先稳定 Schema，不要为了接口形式牺牲数据质量。
+本例只有 PK 采样，PD 与毒理的记录数均为零。有外部来源时给 `assess_endpoints` 传入 `review_archive` 与 `expected_manifest_sha256`。控制台、Python 与本地只读 MCP 的完整示例共用同一份终点报告。[可运行的双仓库交接示例](interoperability.md#可复现的-cli-交接)
+
+### 7.6 正式药效评价所需的研究设计
+
+对处理效应的主张要指明受试物、实际给药、对照、预定主要终点、单位、方向、基线及观察窗。保存实验单位、重复测量及技术重复的依赖关系，报告各组纳入和排除的个体数。暴露与效应配对还要明确基质、分析物形态、采样时钟和匹配方法。同一给药记录可以关联多次读数，记录数与独立个体数分别报告。
+
+当前 `assess-endpoints` 支持记录覆盖和逐条回查。组间效应量、区间估计、多时间点比较以及依据预设阈值作出的研究结论仍需单独的比较设计。待设计字段与真实对照数据齐备后，先以独立计算复核效应量、区间和缺测处理，再将比较纳入公共 CLI 和证据回流。[分阶段验收](roadmap.md#药效评价与交接的后续验收)
 
 ---
 

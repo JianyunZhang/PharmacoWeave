@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 import random
-from typing import Literal, NoReturn, TypeVar
+from typing import Any, Literal, NoReturn, TypeVar
 
 from pydantic import Field, model_validator
 
@@ -81,16 +81,9 @@ _NUMERIC_PARAMETERS: dict[str, tuple[str, ...]] = {
         "peripheral_volume_3",
     ),
 }
-_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
+_PK_FIELDS: dict[str, tuple[str, ...]] = {
     MODEL_IV_BOLUS: ("clearance", "clearance_unit", "volume", "volume_unit"),
-    MODEL_IV_INFUSION: (
-        "clearance",
-        "clearance_unit",
-        "volume",
-        "volume_unit",
-        "infusion_duration",
-        "infusion_duration_unit",
-    ),
+    MODEL_IV_INFUSION: ("clearance", "clearance_unit", "volume", "volume_unit"),
     MODEL_EXTRAVASCULAR: (
         "ka",
         "ka_unit",
@@ -124,13 +117,15 @@ _REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
         "peripheral_volume_3_unit",
     ),
 }
-_ALL_OPTIONAL = (
+_REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
+    **_PK_FIELDS,
+    MODEL_IV_INFUSION: (*_PK_FIELDS[MODEL_IV_INFUSION], "infusion_duration", "infusion_duration_unit"),
+}
+_ALL_PK_OPTIONAL = (
     "clearance",
     "clearance_unit",
     "volume",
     "volume_unit",
-    "infusion_duration",
-    "infusion_duration_unit",
     "ka",
     "ka_unit",
     "apparent_clearance",
@@ -148,6 +143,7 @@ _ALL_OPTIONAL = (
     "peripheral_volume_3",
     "peripheral_volume_3_unit",
 )
+_ALL_OPTIONAL = (*_ALL_PK_OPTIONAL, "infusion_duration", "infusion_duration_unit")
 
 
 class DeclaredParameter(Record):
@@ -240,54 +236,7 @@ class ExposureSimulationRequest(Record):
 
     @model_validator(mode="after")
     def lock_regimen_scope(self) -> ExposureSimulationRequest:
-        if not self.context_of_use.strip():
-            raise ValueError("context_of_use must describe the research question.")
-        required = _REQUIRED_FIELDS[self.model_id]
-        missing = [name for name in required if getattr(self, name) is None]
-        if missing:
-            raise ValueError(f"{self.model_id} requires {', '.join(missing)}.")
-        unused = [name for name in _ALL_OPTIONAL if name not in required and getattr(self, name) is not None]
-        if unused:
-            raise ValueError(
-                f"{self.model_id} does not accept {', '.join(unused)}. "
-                "Absolute CL and V cannot be declared for an extravascular simulation."
-            )
-        allowed_cvs = set(_NUMERIC_PARAMETERS[self.model_id])
-        unknown = sorted(set(self.parameter_cvs) - allowed_cvs)
-        if unknown:
-            raise ValueError(f"parameter_cvs keys {unknown} are not parameters of {self.model_id}.")
-        for name, cv in self.parameter_cvs.items():
-            if not 0.0 < cv <= _MAX_CV:
-                raise ValueError(f"parameter_cvs[{name}] must be in (0, {_MAX_CV}].")
-        _parse_correlation(self.parameter_correlation, set(self.parameter_cvs))
-        if self.parameter_correlation and not self.parameter_cvs:
-            raise ValueError("parameter_correlation requires parameter_cvs.")
-        if self.n_draws == 0 and self.parameter_cvs:
-            raise ValueError("parameter_cvs requires n_draws >= 40 and a seed.")
-        if 0 < self.n_draws < _MIN_DRAWS:
-            raise ValueError(f"n_draws must be 0 or at least {_MIN_DRAWS}.")
-        if self.n_draws > 0 and self.seed is None:
-            raise ValueError("seed is required when n_draws > 0.")
-        if self.n_draws > 0 and not self.parameter_cvs:
-            raise ValueError("n_draws requires at least one parameter_cvs entry.")
-        if (self.molecular_weight is None) != (self.molecular_weight_unit is None):
-            raise ValueError("molecular_weight and molecular_weight_unit must be supplied together.")
-        if (self.threshold_concentration is None) != (self.threshold_unit is None):
-            raise ValueError("threshold_concentration and threshold_unit must be supplied together.")
-        if self.times_h is not None:
-            if self.n_times != 0 or self.time_end_h is not None:
-                raise ValueError("times_h cannot be combined with n_times or time_end_h.")
-            if len(self.times_h) < 2 or len(self.times_h) > _MAX_TIMES:
-                raise ValueError(f"times_h must contain 2 to {_MAX_TIMES} points.")
-            if self.times_h[0] < 0 or any(
-                self.times_h[index] >= self.times_h[index + 1] for index in range(len(self.times_h) - 1)
-            ):
-                raise ValueError("times_h must be strictly increasing and start at or after 0.")
-        else:
-            if self.n_times < 2 or self.time_end_h is None:
-                raise ValueError("Provide times_h, or n_times >= 2 with time_end_h.")
-            if self.time_start_h < 0 or self.time_end_h <= self.time_start_h:
-                raise ValueError("time_start_h must be >= 0 and time_end_h must be greater than time_start_h.")
+        _check_common_request_fields(self, include_infusion_duration=True)
         if (self.dosing_interval is None) != (self.dosing_interval_unit is None):
             raise ValueError("dosing_interval and dosing_interval_unit must be supplied together.")
         if self.steady_state and self.n_doses != 1:
@@ -300,6 +249,58 @@ class ExposureSimulationRequest(Record):
         if self.model_id == MODEL_THREE_COMPARTMENT and (self.n_doses > 1 or self.steady_state):
             raise ValueError("three_compartment_iv_bolus exposure simulation is single-dose only.")
         return self
+
+
+def _check_common_request_fields(request: Any, *, include_infusion_duration: bool) -> None:
+    if not request.context_of_use.strip():
+        raise ValueError("context_of_use must describe the research question.")
+    required = _REQUIRED_FIELDS[request.model_id] if include_infusion_duration else _PK_FIELDS[request.model_id]
+    all_optional = _ALL_OPTIONAL if include_infusion_duration else _ALL_PK_OPTIONAL
+    missing = [name for name in required if getattr(request, name) is None]
+    if missing:
+        raise ValueError(f"{request.model_id} requires {', '.join(missing)}.")
+    unused = [name for name in all_optional if name not in required and getattr(request, name) is not None]
+    if unused:
+        raise ValueError(
+            f"{request.model_id} does not accept {', '.join(unused)}. "
+            "Absolute CL and V cannot be declared for an extravascular simulation."
+        )
+    allowed_cvs = set(_NUMERIC_PARAMETERS[request.model_id])
+    unknown = sorted(set(request.parameter_cvs) - allowed_cvs)
+    if unknown:
+        raise ValueError(f"parameter_cvs keys {unknown} are not parameters of {request.model_id}.")
+    for name, cv in request.parameter_cvs.items():
+        if not 0.0 < cv <= _MAX_CV:
+            raise ValueError(f"parameter_cvs[{name}] must be in (0, {_MAX_CV}].")
+    _parse_correlation(request.parameter_correlation, set(request.parameter_cvs))
+    if request.parameter_correlation and not request.parameter_cvs:
+        raise ValueError("parameter_correlation requires parameter_cvs.")
+    if request.n_draws == 0 and request.parameter_cvs:
+        raise ValueError("parameter_cvs requires n_draws >= 40 and a seed.")
+    if 0 < request.n_draws < _MIN_DRAWS:
+        raise ValueError(f"n_draws must be 0 or at least {_MIN_DRAWS}.")
+    if request.n_draws > 0 and request.seed is None:
+        raise ValueError("seed is required when n_draws > 0.")
+    if request.n_draws > 0 and not request.parameter_cvs:
+        raise ValueError("n_draws requires at least one parameter_cvs entry.")
+    if (request.molecular_weight is None) != (request.molecular_weight_unit is None):
+        raise ValueError("molecular_weight and molecular_weight_unit must be supplied together.")
+    if (request.threshold_concentration is None) != (request.threshold_unit is None):
+        raise ValueError("threshold_concentration and threshold_unit must be supplied together.")
+    if request.times_h is not None:
+        if request.n_times != 0 or request.time_end_h is not None:
+            raise ValueError("times_h cannot be combined with n_times or time_end_h.")
+        if len(request.times_h) < 2 or len(request.times_h) > _MAX_TIMES:
+            raise ValueError(f"times_h must contain 2 to {_MAX_TIMES} points.")
+        if request.times_h[0] < 0 or any(
+            request.times_h[index] >= request.times_h[index + 1] for index in range(len(request.times_h) - 1)
+        ):
+            raise ValueError("times_h must be strictly increasing and start at or after 0.")
+    else:
+        if request.n_times < 2 or request.time_end_h is None:
+            raise ValueError("Provide times_h, or n_times >= 2 with time_end_h.")
+        if request.time_start_h < 0 or request.time_end_h <= request.time_start_h:
+            raise ValueError("time_start_h must be >= 0 and time_end_h must be greater than time_start_h.")
 
 
 class ExposureSimulationResult(Record):
@@ -555,6 +556,17 @@ def _canonicalize(request: ExposureSimulationRequest) -> _State:
         molecular_weight=request.molecular_weight,
         molecular_weight_unit=request.molecular_weight_unit,
     )
+    infusion_h = None
+    if request.model_id == MODEL_IV_INFUSION:
+        infusion_h = convert(
+            _required(request.infusion_duration, "infusion_duration"),
+            _required(request.infusion_duration_unit, "unit"),
+            "h",
+        )
+    return _canonicalize_pk(request, dose_mg=dose_mg, infusion_h=infusion_h)
+
+
+def _canonicalize_pk(request: Any, *, dose_mg: float, infusion_h: float | None = None) -> _State:
     if request.model_id == MODEL_IV_BOLUS:
         return _State(
             model_id=request.model_id,
@@ -568,11 +580,7 @@ def _canonicalize(request: ExposureSimulationRequest) -> _State:
             dose_mg=dose_mg,
             cl_l_h=convert(_required(request.clearance, "clearance"), _required(request.clearance_unit, "unit"), "L/h"),
             v_l=convert(_required(request.volume, "volume"), _required(request.volume_unit, "unit"), "L"),
-            infusion_h=convert(
-                _required(request.infusion_duration, "infusion_duration"),
-                _required(request.infusion_duration_unit, "unit"),
-                "h",
-            ),
+            infusion_h=infusion_h,
         )
     if request.model_id == MODEL_EXTRAVASCULAR:
         return _State(
@@ -627,6 +635,30 @@ def _declared_parameters(request: ExposureSimulationRequest) -> list[DeclaredPar
     rows = [
         DeclaredParameter(name="dose", value=request.dose, unit=request.dose_unit, role="dose"),
     ]
+    rows.extend(_declared_pk_parameters(request))
+    if request.model_id == MODEL_IV_INFUSION:
+        rows.append(
+            DeclaredParameter(
+                name="infusion_duration",
+                value=_required(request.infusion_duration, "infusion_duration"),
+                unit=_required(request.infusion_duration_unit, "unit"),
+                role="infusion_duration",
+            )
+        )
+    if request.dosing_interval is not None and request.dosing_interval_unit is not None:
+        rows.append(
+            DeclaredParameter(
+                name="tau",
+                value=request.dosing_interval,
+                unit=request.dosing_interval_unit,
+                role="dosing_interval",
+            )
+        )
+    return rows
+
+
+def _declared_pk_parameters(request: Any) -> list[DeclaredParameter]:
+    rows: list[DeclaredParameter] = []
     if request.model_id in {MODEL_IV_BOLUS, MODEL_IV_INFUSION}:
         rows.append(
             DeclaredParameter(
@@ -642,15 +674,6 @@ def _declared_parameters(request: ExposureSimulationRequest) -> list[DeclaredPar
                 value=_required(request.volume, "volume"),
                 unit=_required(request.volume_unit, "unit"),
                 role="volume",
-            )
-        )
-    if request.model_id == MODEL_IV_INFUSION:
-        rows.append(
-            DeclaredParameter(
-                name="infusion_duration",
-                value=_required(request.infusion_duration, "infusion_duration"),
-                unit=_required(request.infusion_duration_unit, "unit"),
-                role="infusion_duration",
             )
         )
     if request.model_id == MODEL_EXTRAVASCULAR:
@@ -746,15 +769,6 @@ def _declared_parameters(request: ExposureSimulationRequest) -> list[DeclaredPar
                 ),
             ]
         )
-    if request.dosing_interval is not None and request.dosing_interval_unit is not None:
-        rows.append(
-            DeclaredParameter(
-                name="tau",
-                value=request.dosing_interval,
-                unit=request.dosing_interval_unit,
-                role="dosing_interval",
-            )
-        )
     return rows
 
 
@@ -811,7 +825,7 @@ def _assumptions(request: ExposureSimulationRequest, state: _State, regimen: _Re
     return notes
 
 
-def _time_grid(request: ExposureSimulationRequest) -> list[float]:
+def _time_grid(request: Any) -> list[float]:
     if request.times_h is not None:
         return list(request.times_h)
     assert request.time_end_h is not None
@@ -1205,7 +1219,7 @@ def _bisection_descending(state: _State, left: float, right: float, target: floa
     return 0.5 * (left + right)
 
 
-def _threshold_mg_l(request: ExposureSimulationRequest) -> float | None:
+def _threshold_mg_l(request: Any) -> float | None:
     if request.threshold_concentration is None or request.threshold_unit is None:
         return None
     return convert_with_molecular_weight(

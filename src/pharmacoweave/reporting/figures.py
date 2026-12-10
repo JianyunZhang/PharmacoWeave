@@ -6,7 +6,9 @@ of plotting them at zero.
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 from xml.sax.saxutils import escape
 
 from pharmacoweave.core.profiles import ConcentrationProfile
@@ -543,6 +545,129 @@ def _empty(width: int, height: int) -> str:
         '<text x="24" y="40" font-family="sans-serif" font-size="14">No quantified concentrations.</text>'
         "</svg>"
     )
+
+
+def effect_compartment_fit_svg(
+    points: Sequence[Any],
+    *,
+    fit_id: str,
+    effect_unit: str,
+    concentration_unit: str,
+    ke0_per_h: float | None = None,
+    width: int = 760,
+    height: int = 340,
+) -> str:
+    """Two-panel SVG comparing observed vs predicted effect (left) and Cp vs Ce (right)."""
+
+    usable = sorted(
+        (
+            pt
+            for pt in points
+            if math.isfinite(pt.time_h)
+            and pt.time_h >= 0
+            and math.isfinite(pt.observed_effect)
+            and math.isfinite(pt.predicted_effect)
+            and math.isfinite(pt.predicted_plasma_conc)
+            and math.isfinite(pt.predicted_effect_site_conc)
+        ),
+        key=lambda item: item.time_h,
+    )
+    if not usable:
+        return _empty_effect(width, height)
+
+    t_max = max(max(pt.time_h for pt in usable), 1e-6)
+    eff_vals = [pt.observed_effect for pt in usable] + [pt.predicted_effect for pt in usable]
+    e_lo, e_hi = min(eff_vals), max(eff_vals)
+    e_span = max(e_hi - e_lo, 1e-6)
+    e_pad = 0.08 * e_span
+    e_min, e_max = e_lo - e_pad, e_hi + e_pad
+
+    c_vals = [pt.predicted_plasma_conc for pt in usable] + [pt.predicted_effect_site_conc for pt in usable] + [0.0]
+    c_max = max(max(c_vals) * 1.08, 1e-6)
+
+    top, bottom = 42, 46
+    left_pad, mid_gap, right_pad = 64, 70, 20
+    panel_w = int((width - left_pad - mid_gap - right_pad) / 2)
+    panel_h = height - top - bottom
+    p1_left = left_pad
+    p2_left = left_pad + panel_w + mid_gap
+
+    def x1(val: float) -> float:
+        return p1_left + panel_w * val / t_max
+
+    def y1(val: float) -> float:
+        return top + panel_h * (e_max - val) / (e_max - e_min)
+
+    def x2(val: float) -> float:
+        return p2_left + panel_w * val / t_max
+
+    def y2(val: float) -> float:
+        return top + panel_h * (c_max - val) / c_max
+
+    ke0_label = "" if ke0_per_h is None else f" (ke0={ke0_per_h:.4g} 1/h)"
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        f"<title>{escape(f'Effect-compartment link fit: {fit_id}')}</title>",
+        f"<desc>{escape(_EFFECT_BLQ_NOTE)} Research use only.</desc>",
+        '<rect width="100%" height="100%" fill="#ffffff"/>',
+        f'<text x="{p1_left}" y="22" font-family="sans-serif" font-size="13">'
+        f'{escape(f"Observed vs predicted effect ({fit_id})")}</text>',
+        f'<text x="{p2_left}" y="22" font-family="sans-serif" font-size="13">'
+        f'{escape(f"Plasma Cp vs effect-site Ce{ke0_label}")}</text>',
+        f'<line x1="{p1_left}" y1="{top}" x2="{p1_left}" y2="{top + panel_h}" stroke="#243140"/>',
+        f'<line x1="{p1_left}" y1="{top + panel_h}" x2="{p1_left + panel_w}" y2="{top + panel_h}" stroke="#243140"/>',
+        f'<line x1="{p2_left}" y1="{top}" x2="{p2_left}" y2="{top + panel_h}" stroke="#243140"/>',
+        f'<line x1="{p2_left}" y1="{top + panel_h}" x2="{p2_left + panel_w}" y2="{top + panel_h}" stroke="#243140"/>',
+        f'<text x="{p1_left + panel_w / 2:.1f}" y="{height - 12}" text-anchor="middle" '
+        'font-family="sans-serif" font-size="12">Time (h)</text>',
+        f'<text x="{p2_left + panel_w / 2:.1f}" y="{height - 12}" text-anchor="middle" '
+        'font-family="sans-serif" font-size="12">Time (h)</text>',
+        f'<text x="16" y="{top + panel_h / 2:.1f}" transform="rotate(-90 16 {top + panel_h / 2:.1f})" '
+        f'text-anchor="middle" font-family="sans-serif" font-size="12">{escape(f"Effect ({effect_unit})")}</text>',
+        f'<text x="{p2_left - 44}" y="{top + panel_h / 2:.1f}" '
+        f'transform="rotate(-90 {p2_left - 44} {top + panel_h / 2:.1f})" '
+        f'text-anchor="middle" font-family="sans-serif" font-size="12">'
+        f'{escape(f"Conc ({concentration_unit})")}</text>',
+    ]
+
+    pred_eff_pts = " ".join(f"{x1(pt.time_h):.2f},{y1(pt.predicted_effect):.2f}" for pt in usable)
+    parts.append(
+        f'<polyline class="predicted-effect" fill="none" stroke="{_COLORS[0]}" '
+        f'stroke-width="2" points="{pred_eff_pts}"/>'
+    )
+    for pt in usable:
+        parts.append(
+            f'<circle class="observed-effect" cx="{x1(pt.time_h):.2f}" cy="{y1(pt.observed_effect):.2f}" '
+            f'r="3.5" fill="{_COLORS[1]}"/>'
+        )
+    parts.append(
+        f'<text x="{p1_left + 8}" y="{top + 16}" font-family="sans-serif" font-size="11" '
+        f'fill="{_COLORS[1]}">Observed</text>'
+    )
+    parts.append(
+        f'<text x="{p1_left + 8}" y="{top + 31}" font-family="sans-serif" font-size="11" '
+        f'fill="{_COLORS[0]}">Predicted</text>'
+    )
+
+    cp_pts = " ".join(f"{x2(pt.time_h):.2f},{y2(pt.predicted_plasma_conc):.2f}" for pt in usable)
+    ce_pts = " ".join(f"{x2(pt.time_h):.2f},{y2(pt.predicted_effect_site_conc):.2f}" for pt in usable)
+    parts.append(
+        f'<polyline class="predicted-plasma" fill="none" stroke="#7c98ab" stroke-width="1.8" '
+        f'stroke-dasharray="5 3" points="{cp_pts}"/>'
+    )
+    parts.append(
+        f'<polyline class="predicted-ce" fill="none" stroke="{_COLORS[2]}" stroke-width="2" points="{ce_pts}"/>'
+    )
+    parts.append(
+        f'<text x="{p2_left + 8}" y="{top + 16}" font-family="sans-serif" '
+        'font-size="11" fill="#7c98ab">Plasma Cp</text>'
+    )
+    parts.append(
+        f'<text x="{p2_left + 8}" y="{top + 31}" font-family="sans-serif" font-size="11" '
+        f'fill="{_COLORS[2]}">Effect-site Ce</text>'
+    )
+    parts.append("</svg>")
+    return "\n".join(parts)
 
 
 def _empty_effect(width: int, height: int) -> str:

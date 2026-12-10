@@ -2,6 +2,7 @@
 
 import json
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
 
 import pyarrow.parquet as pq
 from examples.direct_effect_and_evidence import E0, build_effects, build_exposures
@@ -22,6 +23,23 @@ from pharmacoweave.reporting.figures import (
     residual_diagnostics_svg,
     weighted_residual_svg,
 )
+from pharmacoweave.reporting.html import render_validation_report
+
+
+def test_three_compartment_report_identifies_model() -> None:
+    study = build_study()
+    html = render_validation_report(
+        study,
+        study.check(),
+        run_id="three-compartment-report",
+        generated_at=datetime(2026, 1, 1, tzinfo=UTC),
+        counts={},
+        omitted=[],
+        version="0.2.10",
+        schema_version="0.1.0",
+        fit_rows=[{"model_id": "three_compartment_iv_bolus"}],
+    )
+    assert "A three-compartment IV bolus fit was run." in html
 
 
 def test_non_positive_observations_are_not_plotted() -> None:

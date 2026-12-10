@@ -4,6 +4,19 @@
 
 ## 已自动执行的检查
 
+### 2026-12-10 药效终点与跨项目交接
+
+在 Windows 上，以指定 Conda Python 3.12.9 建立隔离环境，安装锁定的开发依赖和 MCP SDK 1.26.0，全量测试 312 项通过。另一套 Python 3.11.16 核心环境通过 311 项，跳过需要可选 SDK 的 stdio 用例。Ruff 检查和 mypy 类型检查均通过。
+
+- 上游实际 `review-compounds` 写出三条合成记录，接收端按显式 ID 选中两条，逐字段与原归档比对。归档摘要不符、成员损坏、未知版本、重复登记和合成记录接入真实类别均有拒绝用例。[固定上游清单](../examples/cross_project_demo/thera_review/archive/manifest.json)
+- 两名合成受试者共三条药效记录，一人有两次定量值，另一人仅有缺测。检查 JSON、结果包、HTML 入口和实际 MCP 客户端的数值、分页及来源。核验示例结果包的 22 个登记文件均通过 SHA-256 校验。[交接与 stdio 测试](../tests/integration/test_endpoint_assessment.py)
+- 独立安装构建出的 wheel 后，从安装目录运行 CLI 复现了同一报告，再用实际 stdio 客户端查询该 wheel 的两个工具，返回的药效行和上游记录均与包内 JSON 一致。wheel 内含 28 份 Schema。当前 SDK 与锁定的 `pydantic-settings` 在启动时向 stderr 输出一条 `lifespan` 类型解析警告，所测查询正常返回。
+- 区间和事件时间效应保留各自的时间语义。直接与效应室拟合对有标识的异质终点和排除记录执行检查，缺少死亡计数和组织病理分级时拒绝生成相应记录。[观测桥接回归](../tests/unit/test_observation_bridge.py) · [直接 Emax 回归](../tests/unit/test_emax.py) · [效应室回归](../tests/regression/test_effect_compartment_fit.py)
+
+本次交接检验的是文件、身份、数值与软件行为。该合成试点没有可用于估计治疗组与对照组差异的真实研究数据。项目内公开氟氯西林回归覆盖 PK。
+
+### 研究数据与现有分析
+
 - 单位维度和换算，含显式分子量下的质量–摩尔量纲互转与无分子量拒算。
 - 单条记录规则：时区、BLQ、零浓度、输注时长、`CL` 与 `CL/F` 及 `Vz` 与 `Vz/F` 语义隔离、置信区间上下界顺序。
 - 关系规则：外键、时钟、LLOQ、基质、未审核身份链接、临床数据的研究用提示。
@@ -11,7 +24,7 @@
 - 合成研究在 strict 模式下零错误、零警告。
 - CSV、TSV、Parquet 往返后数值和校验结果保持一致。
 - 结果包的文件哈希、`research_only`、分析缺席声明、Phase 2 落盘表及自动生成的 `PharmacologyEvidence`。
-- 全部 8 份 JSON Schema 与 Pydantic 模型逐字段同步；证据夹具符合证据交换 Schema，越权升级会被拒绝。
+- 逐份比对注册的 JSON Schema 与 Pydantic 模型，检查证据夹具的文件结构、证据来源及等级。
 
 本地与 CI 运行：
 
@@ -178,6 +191,25 @@ CI 在 Python 3.11 和 3.12 上执行 lint、类型检查和测试。
 - **浓度驱动周转**：`tests/regression/concentration_turnover.json`。`kin = kout = kel = 1`、`R0 = 0` 时 `R(1) = 1/e`。`kin = kout = 2`、`kel = 1` 时，`R(ln 2)` 的驱动项是 0.5。相对误差不超过 **1e-12**。血浆浓度来自一室静脉推注闭式解。`estimate_parameters=True` 时拒绝。
 - **三室单次模拟**：`tests/regression/three_compartment_exposure.json`。`C(0) = 1 mg/L`，`AUC∞ = 2 mg·h/L`，相对误差不超过 **1e-12**。终末速率名是 `gamma`。`n_doses = 2` 时请求无法建成。
 - **审计拟合选项**：三室拟合导出的 `CL` 证据与 0.5 L/h 的相对误差不超过 **1e-4**。`audit-predictions --help` 列出 `three_compartment_iv_bolus`。
+
+## 公开氟氯西林 PK 基准
+
+- [Gardiner 等人的 S1 Dataset](https://doi.org/10.1371/journal.pone.0199370.s001) 提供空腹单次口服后的总血浆浓度。宽表导入在 144 个原始时间位置保留 121 个定量、11 个 BLQ 和 12 个无可用定量值的零时刻记录。
+- 冻结参考从出版方工作簿独立计算。逐受试者核对 Cmax、Tmax、AUC_last、λz、终末半衰期、AUC∞、外推比例与 CL/F，数值容差为相对 `1e-10`、绝对 `1e-12`。另用更严格的终末相阈值验证参数撤回。
+- 回归覆盖宽表导入、规范 CSV、TSV 和 Parquet 目录往返、NCA 结果包生成、离线哈希核验及原始 CSV 溯源。三室拟合的 HTML 报告另有专用横幅回归。
+- CLI 和 Notebook 生成的结果包都包含 `manifest.sha256`。核验读取该摘要并与 `manifest.json` 比对，另逐项核对清单中的文件。修改清单后保留旧摘要会导致核验失败。
+- [可运行 Notebook](../examples/flucloxacillin_fasting_nca.ipynb) 从宽表生成规范 Parquet 目录，执行逐人 NCA 核对与结果包校验。数据出处、再生成步骤和处理假设见[基准说明](../examples/data/flucloxacillin_fasting/README.md)。
+
+## 破坏性采样 NCA 候选
+
+- 方法依据 [Bailer（1988）](https://doi.org/10.1007/BF01062139) 和 [Nedelman、Gibiansky 与 Lau（1995）](https://doi.org/10.1023/A:1016255124336)。在独立个体与独立时间组假设下，令 $w_i$ 为线性梯形权重、$s_i^2$ 为时点样本方差、$n_i$ 为有效个体数。AUC 为 $\sum_i w_i\bar C_i$，SE 为 $\sqrt{\sum_i w_i^2s_i^2/n_i}$。自由度使用这些独立方差分量做 Satterthwaite 近似。
+- [冻结参考](../tests/regression/destructive_sampling_nca.json) 来自预设合成数据和 50 位 Decimal 独立计算，并用 SciPy 1.15.3 的 `trapezoid` 和 `sem` 交叉核对。1、3、6 h 的有效个体数为 2、3、2，均值为 4、7、2 mg/L。窗口 AUC 为 24.5 mg·h/L，SE 为 3.4034296427770228 mg·h/L，自由度为 3.28980078324536。回归相对容差为 `1e-12`。
+- 回归检查不等间隔名义时点、实际采样时间偏差、删失、缺样、零方差、样本量不足、重复个体、技术重复、多次给药、剂量一致性及 CLI 与 Bundle 往返。参考数据为合成数据，外部数值核对使用 SciPy，当前尚无真实破坏性采样研究或 PKNCA 运行结果的对照。
+
+## 显式不规则给药叠加与效应室 $k_{e0}$ 链接拟合（Unreleased）
+
+- **显式不规则给药解析叠加**：[冻结参考](../tests/regression/explicit_schedule_exposure.json) 与 [回归测试](../tests/regression/test_explicit_schedule_exposure.py) 验证不规则 1c 静脉推注叠加、`Cmax=6.337833190315367 mg/L`、`Tmax=4.0 h`、`AUC_inf=14.0 mg*h/L` 与超阈值累计时长 `T>2mg/L=2.791330287601211 h`；不等时长 1c 恒速输注（`0.5 h` 与 `1.0 h`，`Cmax=2.199594654911749 mg/L`、`AUC_inf=15.0 mg*h/L`）与 1c 血管外吸收（`AUC_inf=22.5 mg*h/L`）；2c/3c 线性叠加（`AUC_inf == sum(D)/CL`）、相关性对数正态扰动带，以及 `steady_state=True`/倒序/超短窗口拒绝。
+- **效应室滞后 $k_{e0}$ 链接估计**：[冻结参考](../tests/regression/effect_compartment_fit.json) 与 [回归测试](../tests/regression/test_effect_compartment_fit.py) 验证明确滞后（`ke0=0.5 1/h`、`kel=0.1 1/h`）与退化极限（`ke0=kel=0.1 1/h`）的参数恢复相对误差 `< 1e-6`、带噪观测恢复及 95% 置信区间真值覆盖、Hill≠1 与分子量摩尔浓度换算；并对无滞后单调衰减、洗脱不足、平缓响应与方向冲突严格返回 `DiagnosticStatus.FAIL` 且置空估计，保留 `fit_effect_lag()` 与 `fit_indirect_response()` 的显式拒绝。
 
 ## 明确不做的符合性声明
 

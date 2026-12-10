@@ -1,0 +1,201 @@
+{
+  "distinct_hysteresis": {
+    "dose_mg": 10.0,
+    "clearance_l_h": 1.0,
+    "volume_l": 10.0,
+    "e0_percent": 5.0,
+    "true_ke0_per_h": 0.5,
+    "true_emax_percent": 80.0,
+    "true_ec50_mg_l": 0.25,
+    "true_ce_peak_time_h": 4.023594781085251,
+    "observations": [
+      {
+        "effect_id": "EFF-01",
+        "time_h": 0.25,
+        "ce_mg_l": 0.11601626180467159,
+        "effect_percent": 30.357619081216644
+      },
+      {
+        "effect_id": "EFF-02",
+        "time_h": 0.5,
+        "ce_mg_l": 0.21553580178663642,
+        "effect_percent": 42.03874992375696
+      },
+      {
+        "effect_id": "EFF-03",
+        "time_h": 1.0,
+        "ce_mg_l": 0.37288344790415767,
+        "effect_percent": 52.89126430105849
+      },
+      {
+        "effect_id": "EFF-04",
+        "time_h": 2.0,
+        "ce_mg_l": 0.5635641398831744,
+        "effect_percent": 60.41681224682304
+      },
+      {
+        "effect_id": "EFF-05",
+        "time_h": 3.0,
+        "ce_mg_l": 0.64711007566661,
+        "effect_percent": 62.70619175674878
+      },
+      {
+        "effect_id": "EFF-06",
+        "time_h": 4.0,
+        "ce_mg_l": 0.6687309534987833,
+        "effect_percent": 63.23084122306489
+      },
+      {
+        "effect_id": "EFF-07",
+        "time_h": 6.0,
+        "ce_mg_l": 0.6237807096577032,
+        "effect_percent": 62.11096184781323
+      },
+      {
+        "effect_id": "EFF-08",
+        "time_h": 8.0,
+        "ce_mg_l": 0.5387666565356093,
+        "effect_percent": 59.64395859753601
+      },
+      {
+        "effect_id": "EFF-09",
+        "time_h": 12.0,
+        "ce_mg_l": 0.3733943246694197,
+        "effect_percent": 52.917577673480075
+      },
+      {
+        "effect_id": "EFF-10",
+        "time_h": 24.0,
+        "ce_mg_l": 0.11338976134632398,
+        "effect_percent": 29.962676092188367
+      }
+    ]
+  },
+  "equal_ke0_kel_limit": {
+    "dose_mg": 10.0,
+    "clearance_l_h": 1.0,
+    "volume_l": 10.0,
+    "e0_percent": 5.0,
+    "true_ke0_per_h": 0.1,
+    "true_emax_percent": 80.0,
+    "true_ec50_mg_l": 0.15,
+    "true_ce_peak_time_h": 10.0,
+    "observations": [
+      {
+        "effect_id": "EFF-EQ-01",
+        "time_h": 1.0,
+        "ce_mg_l": 0.09048374180359596,
+        "effect_percent": 35.100576820696475
+      },
+      {
+        "effect_id": "EFF-EQ-02",
+        "time_h": 2.0,
+        "ce_mg_l": 0.16374615061559636,
+        "effect_percent": 46.7525187912107
+      },
+      {
+        "effect_id": "EFF-EQ-03",
+        "time_h": 4.0,
+        "ce_mg_l": 0.2681280184142557,
+        "effect_percent": 56.3006556089931
+      },
+      {
+        "effect_id": "EFF-EQ-04",
+        "time_h": 8.0,
+        "ce_mg_l": 0.35946317129377725,
+        "effect_percent": 61.44579495407665
+      },
+      {
+        "effect_id": "EFF-EQ-05",
+        "time_h": 10.0,
+        "ce_mg_l": 0.36787944117144233,
+        "effect_percent": 61.82858394058659
+      },
+      {
+        "effect_id": "EFF-EQ-06",
+        "time_h": 14.0,
+        "ce_mg_l": 0.3452357495182491,
+        "effect_percent": 60.769115998444676
+      },
+      {
+        "effect_id": "EFF-EQ-07",
+        "time_h": 20.0,
+        "ce_mg_l": 0.2706705664732254,
+        "effect_percent": 56.474115480423634
+      },
+      {
+        "effect_id": "EFF-EQ-08",
+        "time_h": 30.0,
+        "ce_mg_l": 0.14936120510359183,
+        "effect_percent": 44.914645600629896
+      },
+      {
+        "effect_id": "EFF-EQ-09",
+        "time_h": 48.0,
+        "ce_mg_l": 0.039502785835296136,
+        "effect_percent": 21.676392660371533
+      }
+    ]
+  },
+  "noisy_hysteresis": {
+    "dose_mg": 10.0,
+    "clearance_l_h": 1.0,
+    "volume_l": 10.0,
+    "e0_percent": 5.0,
+    "true_ke0_per_h": 0.5,
+    "true_emax_percent": 80.0,
+    "true_ec50_mg_l": 0.25,
+    "observations": [
+      {
+        "effect_id": "EFF-01",
+        "time_h": 0.25,
+        "effect_percent": 30.957619081216645
+      },
+      {
+        "effect_id": "EFF-02",
+        "time_h": 0.5,
+        "effect_percent": 41.53874992375696
+      },
+      {
+        "effect_id": "EFF-03",
+        "time_h": 1.0,
+        "effect_percent": 53.69126430105849
+      },
+      {
+        "effect_id": "EFF-04",
+        "time_h": 2.0,
+        "effect_percent": 60.016812246823044
+      },
+      {
+        "effect_id": "EFF-05",
+        "time_h": 3.0,
+        "effect_percent": 63.40619175674878
+      },
+      {
+        "effect_id": "EFF-06",
+        "time_h": 4.0,
+        "effect_percent": 62.63084122306489
+      },
+      {
+        "effect_id": "EFF-07",
+        "time_h": 6.0,
+        "effect_percent": 62.61096184781323
+      },
+      {
+        "effect_id": "EFF-08",
+        "time_h": 8.0,
+        "effect_percent": 58.94395859753601
+      },
+      {
+        "effect_id": "EFF-09",
+        "time_h": 12.0,
+        "effect_percent": 53.31757767348007
+      },
+      {
+        "effect_id": "EFF-10",
+        "time_h": 24.0,
+        "effect_percent": 29.662676092188367
+      }
+    ]
+  }
+}

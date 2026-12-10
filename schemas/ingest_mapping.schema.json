@@ -187,6 +187,49 @@
       ],
       "title": "Timebase",
       "type": "object"
+    },
+    "WideConcentrationMapping": {
+      "additionalProperties": false,
+      "description": "One concentration cell per timepoint, with fixed or per-row sampling times.",
+      "properties": {
+        "time_unit": {
+          "title": "Time Unit",
+          "type": "string"
+        },
+        "time_columns": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "minProperties": 1,
+          "title": "Time Columns",
+          "type": "object"
+        },
+        "status_tokens": {
+          "additionalProperties": {
+            "enum": [
+              "BLQ",
+              "missing",
+              "above_ULOQ"
+            ],
+            "type": "string"
+          },
+          "title": "Status Tokens",
+          "type": "object"
+        }
+      },
+      "required": [
+        "time_unit",
+        "time_columns"
+      ],
+      "title": "WideConcentrationMapping",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -218,6 +261,17 @@
       "default": true,
       "title": "Research Use Only",
       "type": "boolean"
+    },
+    "wide_concentration": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WideConcentrationMapping"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

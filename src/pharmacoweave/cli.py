@@ -2,11 +2,14 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any, Literal
 
+from pydantic import ValidationError
+
 from pharmacoweave.core.roadmap import MODULE_STATUS
-from pharmacoweave.errors import AnalysisError, IngestError, PharmacoWeaveError, ValidationFailed
+from pharmacoweave.errors import AnalysisError, IngestError, PharmacoWeaveError
 from pharmacoweave.version import __version__
 
 
@@ -37,6 +40,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Write a bundle with NCA tables and concentration-time figures",
     )
     nca.add_argument("--run-id")
+
+    destructive = commands.add_parser("destructive-nca", help="Run finite-window NCA for one destructive cohort")
+    destructive.add_argument("study_dir", type=Path)
+    destructive.add_argument("--config", type=Path, required=True)
+    destructive.add_argument("--bundle", type=Path, help="Write the cohort result into a new bundle")
+    destructive.add_argument("--run-id")
 
     urine = commands.add_parser("urine-nca", help="Run urine excretion amount and renal clearance")
     urine.add_argument("study_dir", type=Path)
@@ -74,6 +83,21 @@ def main(argv: list[str] | None = None) -> int:
     emax.add_argument("--study", type=Path, help="Study directory used when exporting a result bundle")
     emax.add_argument("--bundle", type=Path, help="Write a result bundle including Emax outputs (requires --study)")
     emax.add_argument("--run-id")
+
+    effect_fit = commands.add_parser(
+        "effect-fit",
+        help="Fit an effect-compartment link model (ke0, Emax, EC50) with declared 1c IV bolus PK",
+    )
+    effect_fit.add_argument("input_json", type=Path, help="JSON file conforming to EffectCompartmentFitRequest")
+    effect_fit.add_argument("--output", type=Path, help="Write the EffectCompartmentFitReport JSON to this path")
+    effect_fit.add_argument("--evidence-out", type=Path, help="Write screened PharmacologyEvidence JSON to this path")
+    effect_fit.add_argument("--study", type=Path, help="Study directory used when exporting a result bundle")
+    effect_fit.add_argument(
+        "--bundle",
+        type=Path,
+        help="Write a result bundle including effect-compartment outputs (requires --study)",
+    )
+    effect_fit.add_argument("--run-id")
 
     ivive = commands.add_parser("ivive", help="Run exploratory well-stirred hepatic IVIVE")
     ivive.add_argument("input_json", type=Path, help="JSON file containing an IviveRequest or list of IviveRequests")
@@ -149,10 +173,18 @@ def main(argv: list[str] | None = None) -> int:
 
     simulate = commands.add_parser(
         "simulate",
-        help="Simulate a single-dose analytical exposure interval from declared parameters",
+        help="Simulate an analytical exposure interval or explicit dosing schedule from declared parameters",
     )
-    simulate.add_argument("input_json", type=Path, help="JSON file conforming to ExposureSimulationRequest")
-    simulate.add_argument("--output", type=Path, help="Write the ExposureSimulationResult JSON to this path")
+    simulate.add_argument(
+        "input_json",
+        type=Path,
+        help="JSON file conforming to ExposureSimulationRequest or ScheduleExposureRequest",
+    )
+    simulate.add_argument(
+        "--output",
+        type=Path,
+        help="Write the ExposureSimulationResult or ScheduleExposureResult JSON to this path",
+    )
     simulate.add_argument("--study", type=Path, help="Study directory used when exporting a result bundle")
     simulate.add_argument(
         "--bundle",
@@ -193,6 +225,18 @@ def main(argv: list[str] | None = None) -> int:
     accepted.add_argument("--bundle", type=Path, help="Write a result bundle including the record (requires --study)")
     accepted.add_argument("--run-id")
 
+    endpoints = commands.add_parser(
+        "assess-endpoints", help="Describe the recorded PD and toxicity of one study compound",
+    )
+    endpoints.add_argument("study_dir", type=Path)
+    endpoints.add_argument("--compound", required=True, help="Compound ID in the local study registry")
+    endpoints.add_argument("--thera-review", type=Path, help="Complete TheraWeave compound-review archive")
+    endpoints.add_argument("--expect-sha256", help="Expected SHA-256 of the upstream manifest.json")
+    endpoints.add_argument("--bundle", type=Path, help="Include the assessment in a new result bundle")
+    endpoints.add_argument("--run-id", help="Run identity for the result bundle")
+    mcp = commands.add_parser("mcp", help="Serve one selected endpoint assessment over read-only stdio")
+    mcp.add_argument("--assessment", required=True, type=Path)
+    mcp.add_argument("--expect-sha256", required=True, help="Expected SHA-256 of the assessment JSON file")
     commands.add_parser("capabilities", help="Show which modules can execute")
     export = commands.add_parser("export-schemas", help="Write JSON Schema files from the data contracts")
     export.add_argument("--directory", type=Path, default=Path("schemas"))
@@ -201,6 +245,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "validate":
             return _validate(args.study_dir, strict=args.strict, bundle=args.bundle, run_id=args.run_id)
+        if args.command == "destructive-nca":
+            return _destructive_nca(args.study_dir, config=args.config, bundle=args.bundle, run_id=args.run_id)
         if args.command == "urine-nca":
             return _urine_nca(
                 args.study_dir,
@@ -239,6 +285,15 @@ def main(argv: list[str] | None = None) -> int:
                 args.input_json,
                 method=args.method,
                 estimate_hill_coefficient=args.estimate_hill,
+                evidence_out=args.evidence_out,
+                study_dir=args.study,
+                bundle=args.bundle,
+                run_id=args.run_id,
+            )
+        if args.command == "effect-fit":
+            return _effect_fit(
+                args.input_json,
+                output=args.output,
                 evidence_out=args.evidence_out,
                 study_dir=args.study,
                 bundle=args.bundle,
@@ -296,10 +351,22 @@ def main(argv: list[str] | None = None) -> int:
             )
         if args.command == "capabilities":
             return _capabilities()
+        if args.command == "assess-endpoints":
+            return _assess_endpoints(args)
+        if args.command == "mcp":
+            from pharmacoweave.mcp_server import serve_assessment
+
+            serve_assessment(args.assessment, args.expect_sha256)
+            return 0
         if args.command == "export-schemas":
             return _export_schemas(args.directory)
-    except (IngestError, ValidationFailed, PharmacoWeaveError) as exc:
-        print(exc)
+    except (PharmacoWeaveError, OSError, ValidationError) as exc:
+        if args.command in {"assess-endpoints", "mcp"}:
+            print(json.dumps({"error": type(exc).__name__, "message": str(exc)}), file=sys.stderr)
+        elif isinstance(exc, PharmacoWeaveError):
+            print(exc)
+        else:
+            raise
         return 2
     return 2
 
@@ -362,6 +429,21 @@ def _nca(
         selected_run = run_id or f"{study.metadata.study_id}-nca"
         study.export_bundle(bundle, run_id=selected_run, nca_parameters=results, fits=fits)
         print(f"Wrote NCA bundle to {bundle}")
+    return 0
+
+
+def _destructive_nca(
+    study_dir: Path, *, config: Path, bundle: Path | None, run_id: str | None,
+) -> int:
+    from pharmacoweave.core.study import PharmacologyStudy
+    from pharmacoweave.pk_nca import run_destructive_nca
+
+    study = PharmacologyStudy.from_files(study_dir)
+    result = run_destructive_nca(study, config)
+    if bundle is not None:
+        selected_run = run_id or f"{study.metadata.study_id}-destructive-nca"
+        study.export_bundle(bundle, run_id=selected_run, destructive_nca=result)
+    print(result.model_dump_json(indent=2))
     return 0
 
 
@@ -516,6 +598,71 @@ def _emax(
     return 0
 
 
+def _effect_fit(
+    input_json: Path,
+    *,
+    output: Path | None,
+    evidence_out: Path | None,
+    study_dir: Path | None,
+    bundle: Path | None,
+    run_id: str | None,
+) -> int:
+    import json
+
+    from pydantic import ValidationError
+
+    from pharmacoweave.integrations.pharmacology_evidence import (
+        evidence_from_effect_compartment,
+        exchange_from_records,
+        write_exchange,
+    )
+    from pharmacoweave.pd_models.effect_compartment import (
+        EffectCompartmentFitRequest,
+        fit_effect_compartment_from_request,
+    )
+
+    if bundle is not None and study_dir is None:
+        raise IngestError("--bundle requires --study so study provenance and validation are recorded.")
+    if not input_json.is_file():
+        raise IngestError(f"{input_json} does not exist.")
+    try:
+        payload = json.loads(input_json.read_text(encoding="utf-8"))
+        request = EffectCompartmentFitRequest.model_validate(payload)
+    except (json.JSONDecodeError, OSError, ValidationError) as exc:
+        raise IngestError(f"{input_json} is not a valid EffectCompartmentFitRequest: {exc}") from exc
+
+    report = fit_effect_compartment_from_request(request)
+    by_name = {est.name: est.value for est in report.estimates}
+    ke0_str = "" if "ke0" not in by_name else f"{by_name['ke0']:.6g}"
+    emax_str = "" if "Emax" not in by_name else f"{by_name['Emax']:.6g}"
+    ec50_str = "" if "EC50" not in by_name else f"{by_name['EC50']:.6g}"
+    print(
+        f"{report.fit.fit_id}\tmethod={report.fit.estimation_method}\t"
+        f"status={report.diagnostic.status.value}\tke0={ke0_str}\tEmax={emax_str}\t"
+        f"EC50={ec50_str}\thysteresis={str(report.hysteresis_detected).lower()}\tdosing_recommendation=false"
+    )
+
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote effect-compartment fit to {output}")
+
+    selected_run = run_id or f"{request.fit_id}-effect-fit"
+    if evidence_out is not None:
+        exchange = exchange_from_records(evidence_from_effect_compartment(report, run_id=selected_run))
+        evidence_out.parent.mkdir(parents=True, exist_ok=True)
+        write_exchange(exchange, evidence_out)
+        print(f"Wrote PharmacologyEvidence to {evidence_out}")
+
+    if bundle is not None and study_dir is not None:
+        from pharmacoweave.core.study import PharmacologyStudy
+
+        study = PharmacologyStudy.from_files(study_dir)
+        study.export_bundle(bundle, run_id=selected_run, effect_compartment_fit=report)
+        print(f"Wrote effect-compartment bundle to {bundle}")
+    return 0
+
+
 def _ivive(
     input_json: Path,
     *,
@@ -607,7 +754,7 @@ def _audit_predictions(
     selected_run = run_id or f"{study.metadata.study_id}-audit"
 
     priors = (
-        [r for r in load_exchange(priors_path).records if r.evidence_type is EvidenceType.PREDICTED]
+        [r for r in load_exchange(priors_path, screen=True).records if r.evidence_type is EvidenceType.PREDICTED]
         if priors_path is not None
         else [r for r in study.external_evidence if r.evidence_type is EvidenceType.PREDICTED]
     )
@@ -616,7 +763,7 @@ def _audit_predictions(
     nca_results = None
     pk_fits: list[Any] | None = None
     if estimates_path is not None:
-        est_exchange = load_exchange(estimates_path)
+        est_exchange = load_exchange(estimates_path, screen=True)
         estimates.extend(r for r in est_exchange.records if r.evidence_type is EvidenceType.ESTIMATED)
     if nca_config is not None:
         from pharmacoweave.pk_nca.runner import load_nca_config
@@ -789,7 +936,49 @@ def _simulate(
     bundle: Path | None,
     run_id: str | None,
 ) -> int:
+    import json
+
+    from pydantic import ValidationError
+
     from pharmacoweave.simulation.exposure import simulate_exposure
+    from pharmacoweave.simulation.schedule import ScheduleExposureRequest, simulate_explicit_dosing_schedule
+
+    if not input_json.is_file():
+        raise IngestError(f"{input_json} does not exist.")
+    try:
+        raw = json.loads(input_json.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise IngestError(f"{input_json} is not valid JSON: {exc}") from exc
+
+    is_schedule = isinstance(raw, dict) and (
+        "schedule" in raw or raw.get("schema_name") == "pharmacoweave-schedule-exposure-request"
+    )
+    if is_schedule:
+        try:
+            sched_request = ScheduleExposureRequest.model_validate(raw)
+        except ValidationError as exc:
+            raise IngestError(f"{input_json} is not a schedule exposure request: {exc}") from exc
+        sched_result = simulate_explicit_dosing_schedule(sched_request)
+        print(
+            f"{sched_result.simulation_id}\tmodel={sched_result.model_id}\tregimen={sched_result.regimen}\t"
+            f"n_doses={sched_result.n_doses}\tCmax={sched_result.cmax:.6g} {sched_result.concentration_unit}\t"
+            f"AUC_inf={sched_result.auc_inf:.6g} {sched_result.auc_unit}\t"
+            f"evidence={sched_result.evidence_type}\tdosing_recommendation=false"
+        )
+        if output is not None:
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(sched_result.model_dump_json(indent=2) + "\n", encoding="utf-8")
+            print(f"Wrote schedule exposure simulation to {output}")
+        if bundle is not None and study_dir is not None:
+            from pharmacoweave.core.study import PharmacologyStudy
+
+            study = PharmacologyStudy.from_files(study_dir)
+            selected_run = run_id or f"{sched_request.simulation_id}-schedule"
+            study.export_bundle(bundle, run_id=selected_run, schedule_exposure=sched_result)
+            print(f"Wrote simulation bundle to {bundle}")
+        elif bundle is not None:
+            raise IngestError("simulate --bundle requires --study.")
+        return 0
 
     request = _load_simulation_request(input_json)
     result = simulate_exposure(request)
@@ -871,6 +1060,22 @@ def _engine_slot(
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(recorded.model_dump_json(indent=2), encoding="utf-8")
         print(f"Wrote caller engine run to {output}")
+    return 0
+
+
+def _assess_endpoints(args: argparse.Namespace) -> int:
+    from pharmacoweave.core.study import PharmacologyStudy
+    from pharmacoweave.integrations.endpoint_assessment import assess_endpoints
+
+    if args.run_id is not None and args.bundle is None:
+        raise IngestError("--run-id requires --bundle.")
+    study = PharmacologyStudy.from_files(args.study_dir, validate_schema=False)
+    assessment = assess_endpoints(
+        study, args.compound, review_archive=args.thera_review, expected_manifest_sha256=args.expect_sha256,
+    )
+    if args.bundle is not None:
+        study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, endpoint_assessment=assessment)
+    print(json.dumps(assessment.model_dump(mode="json"), allow_nan=False))
     return 0
 
 

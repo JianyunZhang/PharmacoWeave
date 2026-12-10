@@ -29,6 +29,7 @@ from pharmacoweave.core.modeling import (
 from pharmacoweave.dmpk.physiology import IviveClearancePrediction
 from pharmacoweave.dmpk.records import AdmeStatus, InVitroAdmeRecord
 from pharmacoweave.integrations.guards import screen_exchange
+from pharmacoweave.pd_models.effect_compartment import EffectCompartmentFitReport
 from pharmacoweave.pd_models.emax import DirectEmaxFit
 from pharmacoweave.pk_models.fit_extravascular import ExtravascularFit
 from pharmacoweave.pk_models.fit_infusion import InfusionFit
@@ -77,6 +78,7 @@ _EMAX_MEASUREMENT = {
     "Emax": "emax",
     "EC50": "ec50",
     "hill": "hill",
+    "ke0": "ke0",
 }
 
 
@@ -343,6 +345,120 @@ def evidence_from_emax(result: DirectEmaxFit, *, run_id: str) -> list[EvidenceRe
     return records
 
 
+def evidence_from_effect_compartment(
+    result: EffectCompartmentFitReport,
+    *,
+    run_id: str,
+) -> list[EvidenceRecord]:
+    """Estimated effect-compartment parameters plus predicted Ce and response."""
+
+    if not run_id.strip():
+        raise ValueError("run_id is required.")
+    derived = list(
+        dict.fromkeys(
+            [
+                f"fit:{result.fit.fit_id}",
+                *[f"effect:{point.effect_id}" for point in result.points],
+                *[f"effect:{item.effect_id}" for item in result.omitted],
+            ]
+        )
+    )
+    if result.diagnostic.status is DiagnosticStatus.FAIL or not result.estimates:
+        return [
+            _record(
+                evidence_id=f"{result.fit.fit_id}-not-identifiable",
+                run_id=run_id,
+                entity_type="EffectCompartmentFitReport",
+                entity_id=result.fit.fit_id,
+                measurement_type="ke0",
+                evidence_type=EvidenceType.ESTIMATED,
+                qc_status=EvidenceQc.NOT_REVIEWED,
+                claim_type="effect_compartment_not_identifiable",
+                unit=None,
+                numeric_value=None,
+                limitations=list(result.diagnostic.limitations),
+                derived_from=derived,
+                applicability=(
+                    "Research-use effect-compartment link. "
+                    "ke0, Emax, and EC50 were not reported because the fit failed."
+                ),
+            )
+        ]
+
+    param_note = (
+        f"E0 and hill ({result.hill:g}) were fixed alongside declared 1-compartment IV bolus PK "
+        f"(kel={result.kel_per_h:.6g} 1/h). This is not an observed effect."
+    )
+    records = [
+        _record(
+            evidence_id=f"{result.fit.fit_id}-{estimate.name}",
+            run_id=run_id,
+            entity_type="EffectCompartmentFitReport",
+            entity_id=result.fit.fit_id,
+            measurement_type=_EMAX_MEASUREMENT.get(estimate.name, estimate.name.lower()),
+            evidence_type=EvidenceType.ESTIMATED,
+            qc_status=EvidenceQc.NOT_REVIEWED,
+            claim_type=estimate.name,
+            unit=estimate.unit,
+            numeric_value=estimate.value,
+            limitations=[
+                RESEARCH_USE_LIMITATION,
+                param_note,
+            ],
+            derived_from=derived,
+            applicability="Research-use effect-compartment link parameter. Not a dosing recommendation.",
+        )
+        for estimate in result.estimates
+        if not estimate.fixed
+    ]
+    for point in result.points:
+        point_derived = [f"fit:{result.fit.fit_id}", f"effect:{point.effect_id}"]
+        records.append(
+            _record(
+                evidence_id=f"{result.fit.fit_id}-pred-ce-{point.effect_id}",
+                run_id=run_id,
+                entity_type="PredictedEffectSiteConcentration",
+                entity_id=point.effect_id,
+                measurement_type="effect_site",
+                evidence_type=EvidenceType.PREDICTED,
+                qc_status=EvidenceQc.NOT_APPLICABLE,
+                claim_type="predicted_effect_site_concentration",
+                unit=point.concentration_unit,
+                numeric_value=point.predicted_effect_site_conc,
+                limitations=[
+                    RESEARCH_USE_LIMITATION,
+                    (
+                        "Model-predicted effect-site concentration Ce(t) from 1-compartment link. "
+                        "Not an observed measurement."
+                    ),
+                ],
+                derived_from=point_derived,
+                applicability="Research-use latent effect-site prediction.",
+            )
+        )
+        records.append(
+            _record(
+                evidence_id=f"{result.fit.fit_id}-pred-eff-{point.effect_id}",
+                run_id=run_id,
+                entity_type="PredictedEffect",
+                entity_id=point.effect_id,
+                measurement_type="effect",
+                evidence_type=EvidenceType.PREDICTED,
+                qc_status=EvidenceQc.NOT_APPLICABLE,
+                claim_type="effect_compartment_prediction",
+                unit=point.effect_unit,
+                numeric_value=point.predicted_effect,
+                limitations=[
+                    RESEARCH_USE_LIMITATION,
+                    "Model prediction from effect-compartment Emax link. Not an observed effect.",
+                ],
+                derived_from=point_derived,
+                applicability="Research-use model prediction.",
+            )
+        )
+    return records
+
+
 def evidence_from_adme(record: InVitroAdmeRecord, *, run_id: str) -> EvidenceRecord | None:
     """Observed in vitro evidence. A not-measured row does not become a number.
 
@@ -445,6 +561,7 @@ def collect_run_evidence(
     tox_endpoints: Sequence[ToxEndpoint] | None = None,
     ivive_predictions: Sequence[IviveClearancePrediction] | None = None,
     urine_results: Sequence[Any] | None = None,
+    effect_compartment_fits: Sequence[EffectCompartmentFitReport] | None = None,
 ) -> list[EvidenceRecord]:
     """Build and screen PharmacologyEvidence records across all run outputs."""
 
@@ -455,6 +572,8 @@ def collect_run_evidence(
         records.extend(evidence_from_pk_fit(pk_fit, run_id=run_id))
     for emax_fit in emax_fits or ():
         records.extend(evidence_from_emax(emax_fit, run_id=run_id))
+    for ec_fit in effect_compartment_fits or ():
+        records.extend(evidence_from_effect_compartment(ec_fit, run_id=run_id))
     for adme in adme_records or ():
         built = evidence_from_adme(adme, run_id=run_id)
         if built is not None:

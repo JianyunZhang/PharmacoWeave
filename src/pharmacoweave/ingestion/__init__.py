@@ -3,6 +3,7 @@
 from pharmacoweave.ingestion.mapping import (
     IngestMappingConfig,
     TableMappingConfig,
+    WideConcentrationMapping,
     ingest_study_from_mapping,
     load_ingest_mapping,
 )
@@ -15,6 +16,7 @@ from pharmacoweave.ingestion.tabular import (
 __all__ = [
     "IngestMappingConfig",
     "TableMappingConfig",
+    "WideConcentrationMapping",
     "ingest_study_from_mapping",
     "load_ingest_mapping",
     "observations_frame",

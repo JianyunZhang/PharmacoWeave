@@ -148,12 +148,11 @@ def attach_evidence_file(study: PharmacologyStudy, path: str | Path) -> Pharmaco
     The observation table and compound table are left unchanged.
     """
 
-    exchange = load_exchange(path)
-    screen_exchange(exchange)
+    exchange = load_exchange(path, screen=True)
     return study.model_copy(update={"external_evidence": [*study.external_evidence, *exchange.records]})
 
 
-def load_exchange(path: str | Path) -> EvidenceExchange:
+def load_exchange(path: str | Path, *, screen: bool = False) -> EvidenceExchange:
     """Load one JSON evidence exchange from a file or a single-file directory."""
 
     selected = Path(path)
@@ -164,9 +163,12 @@ def load_exchange(path: str | Path) -> EvidenceExchange:
         selected = files[0]
     try:
         payload = json.loads(selected.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        raise IngestError(f"{selected} is not valid JSON: {exc}") from exc
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise IngestError(f"{selected} could not be read as JSON: {exc}") from exc
     try:
-        return EvidenceExchange.model_validate(payload)
+        exchange = EvidenceExchange.model_validate(payload)
     except Exception as exc:
         raise IngestError(f"{selected} does not match the evidence exchange contract: {exc}") from exc
+    if screen:
+        screen_exchange(exchange)
+    return exchange

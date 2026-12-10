@@ -1,0 +1,113 @@
+[
+  {
+    "activity_type": "IC50",
+    "admet_conclusion": false,
+    "approval_is_sufficient": false,
+    "approval_status": "investigational",
+    "assay_taxon_id": 10090,
+    "assay_type": "functional",
+    "citations": [
+      "urn:synthetic:assay"
+    ],
+    "compound_id": "SYNTHETIC_DRUG",
+    "context_id": "synthetic_context",
+    "direction": "inhibit",
+    "disposition": "repurposing_clue",
+    "entity_id": "DEMO_GENE_A",
+    "hypothesis_id": "hypothesis-6e5aded525c22da56096e1a4",
+    "indication": "synthetic phenotype",
+    "link_type": "direct_target",
+    "namespace": "demo",
+    "potency_rank": null,
+    "property_basis": null,
+    "property_kind": null,
+    "reasons": [
+      "selectivity_not_established",
+      "exposure_not_established",
+      "not_a_treatment_recommendation"
+    ],
+    "record_id": "activity-1",
+    "relation": "<=",
+    "repurposing_candidate": true,
+    "reviewed": true,
+    "reviewer": "Synthetic reviewer",
+    "statement": "Synthetic activity bound for the file exchange test.",
+    "taxon_id": 10090,
+    "therapeutic_recommendation": false,
+    "unit": "nM",
+    "value": 100
+  },
+  {
+    "activity_type": "Kd",
+    "admet_conclusion": false,
+    "approval_is_sufficient": false,
+    "approval_status": "investigational",
+    "assay_taxon_id": 10090,
+    "assay_type": "binding",
+    "citations": [
+      "urn:synthetic:assay"
+    ],
+    "compound_id": "OTHER_COMPOUND",
+    "context_id": "synthetic_context",
+    "direction": "inhibit",
+    "disposition": "recorded_only",
+    "entity_id": "DEMO_GENE_A",
+    "hypothesis_id": "hypothesis-6e5aded525c22da56096e1a4",
+    "indication": "synthetic phenotype",
+    "link_type": "direct_target",
+    "namespace": "demo",
+    "potency_rank": null,
+    "property_basis": null,
+    "property_kind": null,
+    "reasons": [
+      "unreviewed_record_is_not_used"
+    ],
+    "record_id": "other-3",
+    "relation": ">",
+    "repurposing_candidate": false,
+    "reviewed": false,
+    "reviewer": null,
+    "statement": "Synthetic activity bound for the file exchange test.",
+    "taxon_id": 10090,
+    "therapeutic_recommendation": false,
+    "unit": "nM",
+    "value": 80
+  },
+  {
+    "activity_type": null,
+    "admet_conclusion": false,
+    "approval_is_sufficient": false,
+    "approval_status": "investigational",
+    "assay_taxon_id": 10090,
+    "assay_type": "unknown",
+    "citations": [
+      "urn:synthetic:prediction"
+    ],
+    "compound_id": "SYNTHETIC_DRUG",
+    "context_id": "synthetic_context",
+    "direction": "unknown",
+    "disposition": "property_record",
+    "entity_id": "DEMO_GENE_A",
+    "hypothesis_id": "hypothesis-6e5aded525c22da56096e1a4",
+    "indication": "synthetic phenotype",
+    "link_type": "property_only",
+    "namespace": "demo",
+    "potency_rank": null,
+    "property_basis": "predicted",
+    "property_kind": "logP",
+    "reasons": [
+      "property_is_not_potency_or_efficacy",
+      "predicted_property_is_not_a_measurement"
+    ],
+    "record_id": "property-2",
+    "relation": null,
+    "repurposing_candidate": false,
+    "reviewed": true,
+    "reviewer": "Synthetic reviewer",
+    "statement": "Synthetic predicted partition coefficient.",
+    "taxon_id": 10090,
+    "therapeutic_recommendation": false,
+    "unit": "1",
+    "value": 2.0
+  }
+]

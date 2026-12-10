@@ -1,0 +1,23 @@
+{
+  "context_id": "synthetic_context",
+  "contrast_pairs": [
+    {
+      "disease_contrast_id": "disease_vs_reference",
+      "omics": "transcriptomics",
+      "time_window": "synthetic_endpoint",
+      "tissue": "liver",
+      "treatment_contrast_id": "treated_vs_disease"
+    }
+  ],
+  "disease_or_phenotype": "合成代谢病场景（无真实实验结果）",
+  "experimental_unit": "animal",
+  "feature_namespaces": {
+    "transcriptomics": {
+      "entity_type": "gene",
+      "namespace": "demo"
+    }
+  },
+  "notes": "All identifiers and values are synthetic; opposite signs do not establish therapeutic reversal.",
+  "primary_endpoint": "合成代谢表型",
+  "source_taxon_id": 10090
+}

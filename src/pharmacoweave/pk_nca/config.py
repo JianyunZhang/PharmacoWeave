@@ -3,8 +3,8 @@
 Supported routes are ``iv_bolus``, ``iv_infusion``, ``oral``,
 ``subcutaneous``, and ``intramuscular``. ``single_dose`` is one dose.
 ``repeated_equal`` and ``steady_state`` require equal doses and equal
-intervals. Sparse destructive sampling, urine excretion, and ``other`` routes
-fail validation here instead of being passed to a calculator.
+intervals. Destructive-sampling and urine NCA use separate configurations.
+This config accepts only the listed routes and rich-serial designs.
 """
 
 from typing import Literal

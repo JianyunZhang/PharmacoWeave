@@ -112,6 +112,7 @@ def link_direct_effects(
     pairs: list[DirectEffectPair] = []
     omitted: list[OmittedEffect] = []
     directions: list[EffectDirection] = []
+    endpoint_contexts = set()
     for effect in effects:
         if effect.effect_id in seen:
             raise AnalysisError(f"Duplicate effect_id {effect.effect_id}.")
@@ -123,6 +124,9 @@ def link_direct_effects(
                     f"status is {effect.status.value}; the effect was not replaced with zero.",
                 )
             )
+            continue
+        if effect.exclusion_reason:
+            omitted.append(OmittedEffect(effect.effect_id, effect.exclusion_reason))
             continue
         if effect.time_scale is not EffectTimeScale.DIRECT:
             omitted.append(
@@ -150,7 +154,10 @@ def link_direct_effects(
             )
         )
         directions.append(effect.direction)
+        endpoint_contexts.add(effect.endpoint_identity)
 
+    if len(endpoint_contexts) > 1:
+        raise AnalysisError("A direct Emax fit requires one endpoint, matrix and assay method.")
     if not directions:
         direction = EffectDirection.UNSPECIFIED
     elif any(item is not directions[0] for item in directions):
@@ -183,3 +190,46 @@ def fit_linked_direct_emax(
         estimate_hill_coefficient=estimate_hill_coefficient,
     )
     return linked, fit
+
+
+def fit_linked_effect_compartment(
+    observations: Sequence[EffectObservation],
+    *,
+    dose: float,
+    dose_unit: str,
+    clearance: float,
+    clearance_unit: str,
+    volume: float,
+    volume_unit: str,
+    e0: float,
+    e0_unit: str,
+    hill: float = 1.0,
+    direction: EffectDirection = EffectDirection.UNSPECIFIED,
+    fit_id: str = "effect-compartment-fit",
+    context_of_use: str = "Research-use effect-compartment link parameter estimation.",
+    concentration_unit: str = "mg/L",
+    molecular_weight: float | None = None,
+    molecular_weight_unit: str | None = None,
+):
+    """Link timestamped effects to declared 1c IV bolus PK and jointly estimate ke0, Emax, and EC50."""
+
+    from pharmacoweave.pd_models.effect_compartment import fit_effect_compartment
+
+    return fit_effect_compartment(
+        observations,
+        dose=dose,
+        dose_unit=dose_unit,
+        clearance=clearance,
+        clearance_unit=clearance_unit,
+        volume=volume,
+        volume_unit=volume_unit,
+        e0=e0,
+        e0_unit=e0_unit,
+        hill=hill,
+        direction=direction,
+        fit_id=fit_id,
+        context_of_use=context_of_use,
+        concentration_unit=concentration_unit,
+        molecular_weight=molecular_weight,
+        molecular_weight_unit=molecular_weight_unit,
+    )

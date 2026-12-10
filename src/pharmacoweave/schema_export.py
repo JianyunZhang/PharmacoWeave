@@ -16,12 +16,17 @@ from pharmacoweave.core.study import PharmacologyStudy
 from pharmacoweave.diagnostics.prediction_audit import PredictionAuditReport
 from pharmacoweave.dmpk.records import InVitroAdmeSet
 from pharmacoweave.ingestion.mapping import IngestMappingConfig
+from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
 from pharmacoweave.pbpk.physiology_table import PhysiologyTableCheck
 from pharmacoweave.pbpk.steady_state import SteadyStatePbpk
-from pharmacoweave.pd_models.effect_compartment import EffectCompartmentSimulation
+from pharmacoweave.pd_models.effect_compartment import (
+    EffectCompartmentFitReport,
+    EffectCompartmentSimulation,
+)
 from pharmacoweave.pd_models.emax import PdAnalysisRecords
 from pharmacoweave.pk_models.fit_three_compartment import ThreeCompartmentRecovery
 from pharmacoweave.pk_nca.config import NcaConfig
+from pharmacoweave.pk_nca.destructive import DestructiveNcaConfig, DestructiveNcaResult
 from pharmacoweave.pk_nca.urine import UrineNcaConfig
 from pharmacoweave.population_pk.results import PopulationResultTable
 from pharmacoweave.population_pk.two_stage import LogParameterSummary
@@ -30,14 +35,18 @@ from pharmacoweave.qsp.inhibited_turnover import InhibitedTurnoverSimulation
 from pharmacoweave.qsp.turnover import TurnoverSimulation
 from pharmacoweave.simulation.engine_protocol import CallerEngineRun, EngineResponse
 from pharmacoweave.simulation.exposure import ExposureSimulationResult
+from pharmacoweave.simulation.schedule import ScheduleExposureResult
 from pharmacoweave.toxicology.records import ToxEndpointSet
 
 CONTRACTS: dict[str, type[BaseModel]] = {
+    "endpoint_assessment.schema.json": EndpointAssessment,
     "result_bundle.schema.json": ResultBundleManifest,
     "evidence_exchange.schema.json": EvidenceExchange,
     "pharmacology_study.schema.json": PharmacologyStudy,
     "analysis_records.schema.json": AnalysisRecords,
     "nca_config.schema.json": NcaConfig,
+    "destructive_nca_config.schema.json": DestructiveNcaConfig,
+    "destructive_nca_result.schema.json": DestructiveNcaResult,
     "urine_nca_config.schema.json": UrineNcaConfig,
     "pd_records.schema.json": PdAnalysisRecords,
     "dmpk_records.schema.json": InVitroAdmeSet,
@@ -55,6 +64,8 @@ CONTRACTS: dict[str, type[BaseModel]] = {
     "inhibited_turnover.schema.json": InhibitedTurnoverSimulation,
     "concentration_turnover.schema.json": ConcentrationTurnoverSimulation,
     "effect_compartment.schema.json": EffectCompartmentSimulation,
+    "effect_compartment_fit.schema.json": EffectCompartmentFitReport,
+    "schedule_exposure.schema.json": ScheduleExposureResult,
     "three_compartment_recovery.schema.json": ThreeCompartmentRecovery,
 }
 

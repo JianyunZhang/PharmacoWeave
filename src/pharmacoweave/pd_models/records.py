@@ -86,6 +86,11 @@ class EffectObservation(Record):
     evidence_grade: Literal["observed"] = "observed"
     research_use_only: Literal[True] = True
 
+    @property
+    def endpoint_identity(self) -> tuple[str, str, str]:
+        """Identify compatible endpoint measurements before fitting a response curve."""
+        return self.endpoint_name, self.matrix, self.method
+
     @model_validator(mode="after")
     def time_scale_and_value(self) -> "EffectObservation":
         if RESEARCH_USE_LIMITATION not in self.limitations:

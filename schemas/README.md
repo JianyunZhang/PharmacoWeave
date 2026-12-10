@@ -12,6 +12,11 @@ python -m pharmacoweave.schema_export
 |---|---|
 | `result_bundle.schema.json` | 结果包清单 |
 | `evidence_exchange.schema.json` | 跨项目证据交换 |
+| `endpoint_assessment.schema.json` | 已选药物的给药、药效与毒理覆盖、逐样本读数，以及可选的 TheraWeave 审查记录。独立契约版本为字符串 `"1"`。 |
 | `pharmacology_study.schema.json` | 内存中的研究 |
 | `analysis_records.schema.json` | 模型、拟合、NCA 和诊断记录 |
 | `nca_config.schema.json` | 第一版 NCA 配置 |
+| `destructive_nca_config.schema.json` | 破坏性采样队列和名义时点配置 |
+| `destructive_nca_result.schema.json` | 队列有限窗口 AUC、SE、自由度与样本审计 |
+| `schedule_exposure.schema.json` | 显式不规则给药序列解析叠加预测曲线、分段 Cmax/Tmax、超阈值时长与扰动分位数（契约 `0.1.0`） |
+| `effect_compartment_fit.schema.json` | 固定 E0/Hill 与 1c 静脉推注 PK 下对 ke0、Emax、EC50 的联合拟合报告与可辨识性诊断（契约 `0.1.0`） |

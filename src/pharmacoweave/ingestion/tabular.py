@@ -11,6 +11,7 @@ from typing import Any, cast
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from pydantic import TypeAdapter, ValidationError
 
 from pharmacoweave.core.entities import (
     Analyte,
@@ -48,6 +49,8 @@ _MODELS: dict[str, type[Record]] = {
     "urine_collections": UrineCollection,
 }
 _SUFFIXES = (".csv", ".tsv", ".parquet")
+_RAW_SOURCES_NAME = "raw_source_files.json"
+_RAW_SOURCES_ADAPTER = TypeAdapter(list[SourceFile])
 
 
 def read_study_directory(path: str | Path) -> PharmacologyStudy:
@@ -89,12 +92,20 @@ def read_study_directory(path: str | Path) -> PharmacologyStudy:
         observations=cast(list[Observation], loaded["observations"]),
         identity_links=cast(list[IdentityLink], loaded.get("identity_map", [])),
     )
-    study.attach_source_files(
-        [
-            SourceFile(relative_path=file_path.name, sha256=_sha256(file_path), role=role)
-            for role, file_path in located.items()
-        ]
-    )
+    sources = [
+        SourceFile(relative_path=file_path.name, sha256=_sha256(file_path), role=role)
+        for role, file_path in located.items()
+    ]
+    raw_sources_path = directory / _RAW_SOURCES_NAME
+    if raw_sources_path.exists():
+        try:
+            raw_sources = _RAW_SOURCES_ADAPTER.validate_json(raw_sources_path.read_bytes())
+        except (OSError, ValidationError) as exc:
+            raise IngestError(f"Could not read {_RAW_SOURCES_NAME}: {exc}") from exc
+        if any(not source.role.startswith("raw_") for source in raw_sources):
+            raise IngestError(f"{_RAW_SOURCES_NAME} requires raw source roles beginning with 'raw_'.")
+        sources.extend(raw_sources)
+    study.attach_source_files(sources)
     return study
 
 
@@ -122,6 +133,10 @@ def write_study_directory(study: PharmacologyStudy, path: str | Path, *, file_fo
         if stem == "urine_collections" and not records:
             continue
         _write_table(directory, stem, TABLE_COLUMNS[stem], records, file_format)
+    raw_sources = [source for source in study.source_files if source.role.startswith("raw_")]
+    raw_sources_path = directory / _RAW_SOURCES_NAME
+    if raw_sources or raw_sources_path.exists():
+        raw_sources_path.write_bytes(_RAW_SOURCES_ADAPTER.dump_json(raw_sources, indent=2) + b"\n")
 
 
 def write_named_table(path: str | Path, stem: str, rows: list[dict[str, object]]) -> None:
@@ -248,7 +263,9 @@ def _coerce_row(
 ) -> dict[str, object]:
     prepared: dict[str, object] = {}
     for column in columns:
-        value = _clean(row.get(column))
+        raw = row.get(column)
+        # Source text may include meaningful formatting around a censoring token.
+        value = raw if column == "raw_value" and raw != "" else _clean(raw)
         try:
             if column in FLOAT_COLUMNS and isinstance(value, str):
                 value = float(value)
@@ -320,8 +337,6 @@ def _cell(value: object) -> str:
         return ""
     if isinstance(value, bool):
         return "true" if value else "false"
-    if isinstance(value, float):
-        return format(value, ".10g")
     if isinstance(value, list):
         return "|".join(str(part) for part in value)
     return str(value)

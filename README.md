@@ -4,6 +4,8 @@
 
 **Research use only.** 本软件不是医疗器械，不构成监管申报、GxP 或临床决策工具。参考 ICH M10 / M15 的记录结构，并不表示本软件满足该指南。
 
+当前工作区新增 `assess-endpoints`。选定本地受试药物后，可查询已有药效与毒理读数、实际剂量、有定量读数的受试者数和缺测情况，也可附带 TheraWeave 的化合物审查资料。终点报告可进入结果包，并可通过本地只读 MCP 查询。[设计评估](docs/project-evaluation.md) · [CLI、MCP 与合成交接示例](docs/interoperability.md)
+
 ## 安装
 
 ```bash
@@ -137,14 +139,18 @@ pharmacoweave engine-run examples/data/exposure_simulation_iv_bolus.json \
 | [数据契约](docs/data-contracts.md) | 实体、表列、Schema 与结果包 |
 | [验证](docs/validation.md) | 数值基准、冻结参考和验收靶值 |
 | [互操作](docs/interoperability.md) | 与 OmicsWeave、TheraWeave、EphysWeave 的文件级边界 |
-| [路线](docs/roadmap.md) | 已完成范围，以及 0.2.6 之后的计划入口 |
+| [路线](docs/roadmap.md) | 0.2.10 已完成范围及后续计划入口 |
 | [群体、PBPK 与 QSP 计划](docs/phase4-population-pbpk-qsp.md) | 五项有限函数已在 0.2.6 落地。`run_in_process` 仍拒绝重型算法 |
-| [0.2.6 之后的计划](docs/next-steps-after-0.2.6.md) | 加权两阶段、周转抑制、效应室、接线与三室已落地。重型算法仍拒绝 |
-| [项目评估报告](docs/project-evaluation.md) | 立项阶段与 0.2.6 代码的对照，以及仍拒绝的功能 |
+| [0.2.10 之后的计划](docs/next-steps-after-0.2.10.md) | 宽表与公开基准收尾，以及下一阶段科学功能的前置条件 |
+| [项目评估报告](docs/project-evaluation.md) | 立项阶段与 0.2.10 基线的对照及功能边界 |
 | [工作流与生态策略](docs/workflow-and-ecosystem-strategy.md) | 研发执行流程与 SDGR / Weave 生态整合方案 |
 | [立项规划原文](docs/development-plan.md) | v0.1 规划；文首和第 11 节注明 0.2.6 完成状态与仍拒绝的功能 |
 
-## 合成示例
+## 示例与基准
+
+[氟氯西林公开 PK 基准](examples/data/flucloxacillin_fasting/README.md) 提供已发表的人体浓度数据、宽表导入配置、独立 NCA 参考和[端到端 Notebook](examples/flucloxacillin_fasting_nca.ipynb)。
+
+[`destructive-nca` 合成示例](docs/data-contracts.md#破坏性采样-nca) 展示单次给药破坏性队列的名义时点、有限窗口 AUC 与标准误。
 
 `examples/data/iv_bolus_single_dose/` 是无噪声的一室静脉推注数据：两只大鼠，CL = 0.20 L/h/kg，V = 1.0 L/kg。24 h 样品低于 0.01 µg/mL，以 BLQ 保存，数值列为空。这不是动物实验。
 

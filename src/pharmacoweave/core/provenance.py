@@ -69,7 +69,9 @@ class ResultBundleManifest(Record):
         if self.schema_version != SCHEMA_VERSION:
             raise ValueError(f"schema_version must be {SCHEMA_VERSION}.")
         analysis_roles = {
+            "endpoint_assessment",
             "nca_parameters",
+            "destructive_nca",
             "model_parameters",
             "predictions",
             "residuals",
@@ -80,6 +82,9 @@ class ResultBundleManifest(Record):
             "ivive_predictions",
             "prediction_audit",
             "exposure_simulation",
+            "schedule_exposure",
+            "effect_compartment_fit",
+            "urine_excretion",
             "accepted_record",
         }
         listed = analysis_roles & set(self.data)

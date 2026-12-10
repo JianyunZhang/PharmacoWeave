@@ -72,6 +72,7 @@ def verify_bundle(bundle_dir: str | Path) -> BundleVerificationResult:
 
     Checks:
     - manifest.json presence and schema compliance
+    - manifest checksum when manifest.sha256 is present
     - SHA-256 checksum of every recorded file
     - Provenance and QC records
     - Absence of unmanifested artifacts
@@ -130,7 +131,16 @@ def verify_bundle(bundle_dir: str | Path) -> BundleVerificationResult:
         errors.append(f"quality_status must be 'research_only', got {manifest.quality_status!r}.")
 
     # 3. Check file integrity
-    manifested_relative_paths: set[str] = {"manifest.json"}
+    manifested_relative_paths: set[str] = {"manifest.json", "manifest.sha256"}
+    manifest_digest_path = directory / "manifest.sha256"
+    if manifest_digest_path.exists():
+        try:
+            digest_entry = manifest_digest_path.read_text(encoding="utf-8").split()
+            if digest_entry != [_sha256(manifest_path), "manifest.json"]:
+                errors.append("manifest.sha256 does not match manifest.json.")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"Error reading manifest.sha256 or manifest.json: {exc}")
+
     files_ok = 0
 
     for item in manifest.files:

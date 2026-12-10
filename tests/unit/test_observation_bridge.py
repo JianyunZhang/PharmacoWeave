@@ -152,3 +152,46 @@ def test_bridge_effect_missing_sample_fails() -> None:
     study_bad = study.model_copy(update={"observations": [bad_obs]})
     with pytest.raises(IngestError, match="unknown sample_id"):
         bridge_study_effect_observations(study_bad)
+
+
+@pytest.mark.parametrize("time_scale", ["interval", "time_to_event"])
+def test_effect_time_scale_uses_its_recorded_time(time_scale) -> None:
+    study = build_study()
+    window = {"window_start": 0, "window_end": 10, "window_unit": "min"} if time_scale == "interval" else {}
+    obs = Observation(
+        observation_id="EFF-TIMED", sample_id="SUBJ-01-T0005", observation_type=ObservationType.EFFECT,
+        status=ObservationStatus.QUANTIFIED, numeric_value=8, unit="%" if window else "min",
+    )
+    study = study.model_copy(update={"observations": [obs]})
+    (record,) = study.bridge_effects(endpoint_overrides={obs.observation_id: {"time_scale": time_scale, **window}})
+    assert record.time_since_exposure is None and record.time_since_exposure_unit is None
+    assert record.window_end == window.get("window_end")
+    assert record.numeric_value == 8
+
+
+@pytest.mark.parametrize(("kind", "required"), [("mortality", "incidence"), ("histopathology", "severity")])
+def test_unrecorded_toxicology_is_not_imputed(kind, required) -> None:
+    study = build_study()
+    obs = Observation(
+        observation_id="TOX-GAP", sample_id="SUBJ-01-T0005", observation_type=ObservationType.TOXICITY,
+        status=ObservationStatus.QUANTIFIED, numeric_value=0.0, unit="percent",
+    )
+    study = study.model_copy(update={"observations": [obs]})
+    with pytest.raises(ValueError, match=required):
+        study.bridge_toxicology(endpoint_overrides={obs.observation_id: {"kind": kind}})
+
+
+def test_missing_toxicity_stays_in_inventory_without_becoming_an_observed_finding() -> None:
+    from pharmacoweave.integrations import assess_endpoints
+
+    study = build_study()
+    obs = Observation(
+        observation_id="TOX-MISSING", sample_id="SUBJ-01-T0005", observation_type=ObservationType.TOXICITY,
+        status=ObservationStatus.MISSING, exclusion_reason="assay unavailable",
+    )
+    study = study.model_copy(update={"observations": [*study.observations, obs]})
+    with pytest.raises(IngestError, match="TOX-MISSING is missing"):
+        study.bridge_toxicology()
+    result = assess_endpoints(study, "PW-0001")
+    assert result.readouts[0].observation == obs
+    assert result.coverage[1].n_subjects == 1 and result.coverage[1].n_quantified_subjects == 0

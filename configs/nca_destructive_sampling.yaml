@@ -1,0 +1,7 @@
+analysis: destructive_sampling
+group_id: TK-SINGLE
+analyte_id: SYNTH-PARENT
+matrix: liver
+nominal_times_h: [1, 3, 6]
+time_tolerance_h: 0.1
+context_of_use: Verify finite-window cohort AUC on synthetic destructive-sampling data.

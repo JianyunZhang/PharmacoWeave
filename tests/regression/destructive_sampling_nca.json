@@ -1,0 +1,42 @@
+{
+  "source": "Hand-specified synthetic independent time groups. 50-digit Decimal arithmetic cross-checked with scipy.integrate.trapezoid and scipy.stats.sem.",
+  "scipy_version": "1.15.3",
+  "nominal_times_h": [
+    1,
+    3,
+    6
+  ],
+  "quantified_mg_l": [
+    [
+      3,
+      5
+    ],
+    [
+      5,
+      7,
+      9
+    ],
+    [
+      1,
+      3
+    ]
+  ],
+  "n_quantified": [
+    2,
+    3,
+    2
+  ],
+  "means_mg_l": [
+    4.0,
+    7.0,
+    2.0
+  ],
+  "trapezoid_weights_h": [
+    1.0,
+    2.5,
+    1.5
+  ],
+  "auc_mg_h_l": 24.5,
+  "standard_error_mg_h_l": 3.4034296427770228,
+  "degrees_of_freedom": 3.28980078324536
+}

@@ -22,6 +22,7 @@ from pharmacoweave.core.entities import (
     Assay,
     Biosample,
     DoseEvent,
+    ObservationStatus,
     ObservationType,
 )
 from pharmacoweave.core.evidence import RESEARCH_USE_LIMITATION, TOX_RESEARCH_LIMITATION
@@ -140,6 +141,7 @@ def bridge_study_effect_observations(
             or "in_vivo_bioassay"
         )
         time_scale = override.get("time_scale") or EffectTimeScale.DIRECT
+        direct = time_scale == EffectTimeScale.DIRECT
         direction = override.get("direction") or EffectDirection.UNSPECIFIED
         dimension = override.get("dimension") or infer_effect_dimension(obs.unit)
         exposure_ref = override.get("exposure_ref") or biosample.dose_event_id
@@ -159,8 +161,11 @@ def bridge_study_effect_observations(
                 numeric_value=obs.numeric_value,
                 unit=obs.unit,
                 sample_id=obs.sample_id,
-                time_since_exposure=biosample.time_since_dose,
-                time_since_exposure_unit=biosample.time_since_dose_unit,
+                time_since_exposure=biosample.time_since_dose if direct else None,
+                time_since_exposure_unit=biosample.time_since_dose_unit if direct else None,
+                window_start=override.get("window_start"),
+                window_end=override.get("window_end"),
+                window_unit=override.get("window_unit"),
                 exclusion_reason=obs.exclusion_reason,
             )
         )
@@ -177,7 +182,7 @@ def bridge_study_toxicology_endpoints(
     Each toxicity observation resolves its biosample to locate the subject and
     compound administered in the linked dose event.
     """
-    from pharmacoweave.toxicology.records import ToxEndpoint, ToxKind, ToxSeverity
+    from pharmacoweave.toxicology.records import ToxEndpoint, ToxSeverity
 
     overrides = endpoint_overrides or {}
     sample_by_id: dict[str, Biosample] = {s.sample_id: s for s in study.biosamples}
@@ -188,6 +193,12 @@ def bridge_study_toxicology_endpoints(
     for obs in study.observations:
         if obs.observation_type != ObservationType.TOXICITY:
             continue
+        if obs.status is not ObservationStatus.QUANTIFIED or obs.exclusion_reason:
+            raise IngestError(
+                f"Toxicity observation {obs.observation_id} is {obs.status.value} "
+                f"(exclusion: {obs.exclusion_reason or 'none'}). An observed ToxEndpoint requires an included "
+                "measurement. assess-endpoints preserves the original row and its status."
+            )
 
         biosample = sample_by_id.get(obs.sample_id)
         if biosample is None:
@@ -216,18 +227,10 @@ def bridge_study_toxicology_endpoints(
             or (assay.assay_id if assay else None)
             or "toxicology_finding"
         )
-        severity = override.get("severity") or (
-            ToxSeverity.MINIMAL if kind == ToxKind.HISTOPATHOLOGY else ToxSeverity.NOT_GRADED
-        )
+        severity = override.get("severity") or ToxSeverity.NOT_GRADED
         compound_id = override.get("compound_id") or dose_event.compound_id
         subject_id = override.get("subject_id") or biosample.subject_id
         dose_event_id = override.get("dose_event_id") or biosample.dose_event_id
-
-        incidence_affected = override.get("incidence_affected")
-        incidence_examined = override.get("incidence_examined")
-        if kind == ToxKind.MORTALITY and incidence_affected is None:
-            incidence_affected = 0
-            incidence_examined = 1
 
         results.append(
             ToxEndpoint(
@@ -242,8 +245,8 @@ def bridge_study_toxicology_endpoints(
                 exposure_ref=override.get("exposure_ref"),
                 numeric_value=obs.numeric_value,
                 unit=obs.unit,
-                incidence_affected=incidence_affected,
-                incidence_examined=incidence_examined,
+                incidence_affected=override.get("incidence_affected"),
+                incidence_examined=override.get("incidence_examined"),
             )
         )
     return results
