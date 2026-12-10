@@ -13,6 +13,7 @@ from pharmacoweave.core.entities import (
     Compound,
     DataClass,
     DoseEvent,
+    EndpointSample,
     Identifier,
     Observation,
     ObservationStatus,
@@ -29,7 +30,7 @@ from pharmacoweave.version import __version__
 
 class EndpointReadout(Record):
     observation: Observation
-    sample: Biosample
+    sample: Biosample | EndpointSample
     group_id: str | None
     assay_method: str | None
     assay_qc_status: QcStatus | None
@@ -89,12 +90,16 @@ class EndpointAssessment(Record):
         if len({row.observation.observation_id for row in self.readouts}) != len(self.readouts):
             raise ValueError("Assessment observation IDs must be unique.")
         for row in self.readouts:
-            dose = doses.get(row.sample.dose_event_id)
+            sample = row.sample
+            if isinstance(sample, Biosample):
+                dose = doses.get(sample.dose_event_id)
+                linked = dose is not None and dose.subject_id == sample.subject_id
+            else:
+                linked = sample.intervention == "treatment" and sample.compound_id == self.compound.compound_id
             if (
                 row.observation.observation_type not in (ObservationType.EFFECT, ObservationType.TOXICITY)
                 or row.observation.sample_id != row.sample.sample_id
-                or dose is None
-                or dose.subject_id != row.sample.subject_id
+                or not linked
             ):
                 raise ValueError("Each endpoint must trace to its sample, subject and actual dose.")
         if self.coverage != _coverage(self.readouts):
@@ -132,7 +137,10 @@ def assess_endpoints(
 
     doses = [dose for dose in study.dose_events if dose.compound_id == compound_id]
     dose_ids = {dose.dose_event_id for dose in doses}
-    samples = {sample.sample_id: sample for sample in study.biosamples if sample.dose_event_id in dose_ids}
+    samples: dict[str, Biosample | EndpointSample] = {
+        sample.sample_id: sample for sample in study.biosamples if sample.dose_event_id in dose_ids
+    }
+    samples.update({s.sample_id: s for s in study.endpoint_samples if s.compound_id == compound_id})
     groups = {subject.subject_id: subject.group_id for subject in study.subjects}
     assays = {assay.assay_id: assay for assay in study.assays}
     readouts = []

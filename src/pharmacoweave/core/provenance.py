@@ -70,6 +70,7 @@ class ResultBundleManifest(Record):
             raise ValueError(f"schema_version must be {SCHEMA_VERSION}.")
         analysis_roles = {
             "endpoint_assessment",
+            "endpoint_comparison",
             "nca_parameters",
             "destructive_nca",
             "model_parameters",

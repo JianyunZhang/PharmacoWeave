@@ -338,6 +338,33 @@ class Biosample(Record):
         return self
 
 
+class EndpointSample(Record):
+    """Effect or toxicity specimen on a protocol clock, including vehicle and untreated arms."""
+
+    sample_id: Identifier
+    subject_id: Identifier
+    matrix: str = Field(min_length=1)
+    timebase_id: Identifier
+    elapsed_time: FiniteFloat
+    elapsed_time_unit: str
+    timing_basis: Literal["actual", "nominal"]
+    time_origin: Literal["protocol_reference", "index_intervention"] = "protocol_reference"
+    intervention: Literal["treatment", "vehicle", "untreated"]
+    compound_id: Identifier | None = None
+    administration_ref: str | None = Field(default=None, min_length=1)
+    source_ref: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def exposure_and_clock(self) -> "EndpointSample":
+        if parse_unit(self.elapsed_time_unit).dimensions != TIME:
+            raise ValueError("elapsed_time_unit must be a time unit.")
+        if (self.intervention == "treatment") != (self.compound_id is not None):
+            raise ValueError("Only treatment specimens identify an active compound.")
+        if (self.intervention == "untreated") != (self.administration_ref is None):
+            raise ValueError("Treatment and vehicle require an administration reference; untreated has none.")
+        return self
+
+
 class UrineCollection(Record):
     """One urine collection interval tied to the sample that ends the interval.
 

@@ -60,6 +60,7 @@ from pharmacoweave.version import SCHEMA_VERSION, __version__
 
 if TYPE_CHECKING:
     from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
+    from pharmacoweave.pd_models.controlled_endpoint import EndpointComparison
     from pharmacoweave.pd_models.effect_compartment import EffectCompartmentFitReport
     from pharmacoweave.pk_nca.destructive import DestructiveNcaResult
     from pharmacoweave.simulation.schedule import ScheduleExposureResult
@@ -207,6 +208,7 @@ def export_bundle(
     schedule_exposure: ScheduleExposureResult | None = None,
     effect_compartment_fit: EffectCompartmentFitReport | None = None,
     endpoint_assessment: EndpointAssessment | None = None,
+    endpoint_comparison: EndpointComparison | None = None,
 ) -> ResultBundleManifest:
     """Validate ``study`` and write a new bundle directory.
 
@@ -232,6 +234,11 @@ def export_bundle(
         local_readouts = assess_endpoints(study, endpoint_assessment.compound.compound_id)
         if local_readouts != endpoint_assessment.model_copy(update={"compound_review": None}):
             raise AnalysisError("The endpoint assessment must match the bundle study, doses and source observations.")
+    if endpoint_comparison is not None:
+        from pharmacoweave.pd_models.controlled_endpoint import compare_endpoint
+
+        if compare_endpoint(study, endpoint_comparison.design) != endpoint_comparison:
+            raise AnalysisError("Endpoint comparison differs from the bundle study and design.")
     destination = Path(path)
     if destination.exists():
         raise IngestError(f"{destination} already exists. Each run writes a new directory.")
@@ -257,6 +264,7 @@ def export_bundle(
             schedule_exposure=schedule_exposure,
             effect_compartment_fit=effect_compartment_fit,
             endpoint_assessment=endpoint_assessment,
+            endpoint_comparison=endpoint_comparison,
         )
     except Exception:
         shutil.rmtree(destination, ignore_errors=True)
@@ -284,6 +292,7 @@ def _write_bundle(
     schedule_exposure: ScheduleExposureResult | None = None,
     effect_compartment_fit: EffectCompartmentFitReport | None = None,
     endpoint_assessment: EndpointAssessment | None = None,
+    endpoint_comparison: EndpointComparison | None = None,
 ) -> ResultBundleManifest:
     created_at = datetime.now(UTC)
     counts = _counts(study, report, adme_records=adme_records, tox_endpoints=tox_endpoints)
@@ -340,6 +349,14 @@ def _write_bundle(
         write_named_table(destination / _PATHS[role], "observations", partitioned[kind])
 
     paths = dict(_PATHS)
+    if study.endpoint_samples:
+        paths["endpoint_samples"] = "experimental/endpoint_samples.parquet"
+        write_named_table(destination / paths["endpoint_samples"], "endpoint_samples",
+                          [sample.model_dump(mode="json") for sample in study.endpoint_samples])
+        counts["n_protocol_endpoint_samples"] = len(study.endpoint_samples)
+    if endpoint_comparison is not None:
+        paths["endpoint_comparison"] = "analysis/endpoint_comparison.json"
+        _write_json(destination / paths["endpoint_comparison"], endpoint_comparison.model_dump(mode="json"))
     if endpoint_assessment is not None:
         paths["endpoint_assessment"] = "analysis/endpoint_assessment.json"
         _write_json(destination / paths["endpoint_assessment"], endpoint_assessment.model_dump(mode="json"))
@@ -375,9 +392,12 @@ def _write_bundle(
             schedule_exposure,
             effect_compartment_fit,
             endpoint_assessment,
+            endpoint_comparison,
         )
     )
     notes: list[str] = []
+    if endpoint_comparison is not None:
+        notes.append("Compared independent subject means for the prespecified primary endpoint (Welch 95% CI).")
     if endpoint_assessment is not None:
         notes.append(f"Described observed endpoint coverage for compound {endpoint_assessment.compound.compound_id}.")
     if nca_parameters is not None:
@@ -636,6 +656,7 @@ def _write_bundle(
         schema_version=SCHEMA_VERSION,
         nca_parameters=nca_parameters,
         destructive_nca=destructive_nca,
+        endpoint_comparison=endpoint_comparison,
         fit_rows=_fit_rows(fits),
         emax_rows=_emax_rows(emax_fits),
         effect_compartment_rows=_effect_compartment_rows(effect_compartment_fit),
@@ -835,6 +856,7 @@ def _software_versions() -> dict[str, str]:
         "pydantic": metadata.version("pydantic"),
         "pyarrow": metadata.version("pyarrow"),
         "pandas": metadata.version("pandas"),
+        "scipy": metadata.version("scipy"),
         "jinja2": metadata.version("jinja2"),
     }
 

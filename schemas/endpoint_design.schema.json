@@ -1,0 +1,165 @@
+{
+  "$defs": {
+    "Window": {
+      "additionalProperties": false,
+      "properties": {
+        "start_h": {
+          "title": "Start H",
+          "type": "number"
+        },
+        "end_h": {
+          "title": "End H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_h",
+        "end_h"
+      ],
+      "title": "Window",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "design_version": {
+      "minLength": 1,
+      "title": "Design Version",
+      "type": "string"
+    },
+    "protocol_ref": {
+      "minLength": 1,
+      "title": "Protocol Ref",
+      "type": "string"
+    },
+    "treatment_group": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Treatment Group",
+      "type": "string"
+    },
+    "control_group": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Control Group",
+      "type": "string"
+    },
+    "control_kind": {
+      "enum": [
+        "vehicle",
+        "untreated"
+      ],
+      "title": "Control Kind",
+      "type": "string"
+    },
+    "compound_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Compound Id",
+      "type": "string"
+    },
+    "assay_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Assay Id",
+      "type": "string"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    },
+    "direction": {
+      "enum": [
+        "lower_is_better",
+        "higher_is_better"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "experimental_unit": {
+      "const": "subject",
+      "title": "Experimental Unit",
+      "type": "string"
+    },
+    "timebase_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Timebase Id",
+      "type": "string"
+    },
+    "timing_basis": {
+      "enum": [
+        "actual",
+        "nominal"
+      ],
+      "title": "Timing Basis",
+      "type": "string"
+    },
+    "time_origin": {
+      "default": "protocol_reference",
+      "enum": [
+        "protocol_reference",
+        "index_intervention"
+      ],
+      "title": "Time Origin",
+      "type": "string"
+    },
+    "endpoint_window": {
+      "$ref": "#/$defs/Window"
+    },
+    "baseline": {
+      "enum": [
+        "post_only",
+        "change_from_baseline"
+      ],
+      "title": "Baseline",
+      "type": "string"
+    },
+    "baseline_window": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Window"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "excluded_subjects": {
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$": {
+          "type": "string"
+        }
+      },
+      "title": "Excluded Subjects",
+      "type": "object"
+    },
+    "exclude_qc_flags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Exclude Qc Flags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "study_id",
+    "design_version",
+    "protocol_ref",
+    "treatment_group",
+    "control_group",
+    "control_kind",
+    "compound_id",
+    "assay_id",
+    "unit",
+    "direction",
+    "experimental_unit",
+    "timebase_id",
+    "timing_basis",
+    "endpoint_window",
+    "baseline"
+  ],
+  "title": "EndpointDesign",
+  "type": "object"
+}

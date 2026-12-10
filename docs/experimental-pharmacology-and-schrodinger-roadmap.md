@@ -60,3 +60,18 @@
 ## 后续模型扩展
 
 下一版优先交付第一项，使一项带对照研究能够产出可独立复算的药效差值和区间。群体 PK、动态全身生理药代模型（PBPK）及复杂定量系统药理模型（QSP）可按实际研究问题、数据量和独立基准再行扩展。当前已有两阶段个体参数汇总、肝加单组织的稳态计算及有限的周转模型。[群体 PK、PBPK 与 QSP 的实现范围](phase4-population-pbpk-qsp.md)
+
+## 2026-12-10 实施复核
+
+### 复现对照药效
+
+从仓库根目录，在已安装当前工作区版本的环境运行以下命令。每次结果包使用新目录。
+
+```powershell
+$animal = 'examples/data/mk8245_liver_tg'
+pharmacoweave ingest --mapping "$animal/ingest_mapping.yaml" --output-dir results/mk8245-study --format parquet
+pharmacoweave compare-endpoint results/mk8245-study --design "$animal/design.json" --bundle results/mk8245-comparison
+pharmacoweave verify-bundle results/mk8245-comparison --json
+```
+
+组别分母来自 `subjects` 的登记名册。具有实际给药时钟的读数沿原有 `Biosample → DoseEvent` 关联；仅有方案时间、溶媒干预或未给药的读数使用可选的 `endpoint_samples` 表。处理和溶媒样本保留给药来源，未给药样本显式登记为 `untreated`。PK 浓度仍需关联正剂量的实际给药。分析设计固定时间原点、时钟、实际或名义时间和闭区间观察窗。同一物理样本的技术重复以不同重复 ID 标识，合格值先取算术均值。单只动物在同一窗有多个样本时报告歧义。报告保留定量但被排除的行、缺测、缺基线、超窗及排除依据。任一组少于两只纳入动物或两组均无组内变异时，报告可得的差值和区间缺失原因。[设计契约](../schemas/endpoint_design.schema.json) · [结果契约](../schemas/endpoint_comparison.schema.json)

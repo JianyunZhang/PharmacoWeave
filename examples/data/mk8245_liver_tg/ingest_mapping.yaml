@@ -1,0 +1,35 @@
+study_metadata:
+  study_id: WU-85131-F8I
+  title: MK-8245 and hepatic triglyceride in two parallel mouse groups
+  study_type: pd
+  data_class: preclinical_animal
+  species: Mus musculus
+  ncbi_taxon_id: 10090
+  design_version: "1"
+  protocol_id: eLife.85131-Fig7A
+  timebases:
+    - timebase_id: PROTOCOL-W0
+      description: Nominal weeks from W0 in Figure 7A. Terminal tissue collection at W13.
+  description: Two arms with the same Adgrf1 background from Wu et al., Figure 8I. Local IDs identify source cells.
+tables:
+  subjects:
+    source_file: figure8i.csv
+    column_mapping: {subject_id: subject_id, arm: group_id}
+    constants: {study_id: WU-85131-F8I, species: Mus musculus, sex: male}
+  compounds:
+    source_file: figure8i.csv
+    constants: {compound_id: MK-8245, name: MK-8245}
+  analytes:
+    source_file: figure8i.csv
+    constants: {analyte_id: hepatic-TG, name: Hepatic triglyceride, analyte_role: biomarker, matrix: liver}
+  assays:
+    source_file: figure8i.csv
+    constants: {assay_id: liver-TG, method: Hepatic lipid extraction and TG assay per Wu et al., analyte_id: hepatic-TG, matrix: liver, quantitation: other}
+  endpoint_samples:
+    source_file: figure8i.csv
+    column_mapping: {subject_id: subject_id, sample_id: sample_id, kind: intervention, article: compound_id, administration: administration_ref, cell: source_ref}
+    constants: {matrix: liver, timebase_id: PROTOCOL-W0, elapsed_time: 91, elapsed_time_unit: d, timing_basis: nominal}
+  observations:
+    source_file: figure8i.csv
+    column_mapping: {observation_id: observation_id, sample_id: sample_id, tg_mg_g: numeric_value}
+    constants: {observation_type: effect, status: quantified, analyte_id: hepatic-TG, assay_id: liver-TG, unit: mg/g}

@@ -701,7 +701,15 @@
           "$ref": "#/$defs/Observation"
         },
         "sample": {
-          "$ref": "#/$defs/Biosample"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Biosample"
+            },
+            {
+              "$ref": "#/$defs/EndpointSample"
+            }
+          ],
+          "title": "Sample"
         },
         "group_id": {
           "anyOf": [
@@ -744,6 +752,110 @@
         "assay_qc_status"
       ],
       "title": "EndpointReadout",
+      "type": "object"
+    },
+    "EndpointSample": {
+      "additionalProperties": false,
+      "description": "Effect or toxicity specimen on a protocol clock, including vehicle and untreated arms.",
+      "properties": {
+        "sample_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Sample Id",
+          "type": "string"
+        },
+        "subject_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "matrix": {
+          "minLength": 1,
+          "title": "Matrix",
+          "type": "string"
+        },
+        "timebase_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Timebase Id",
+          "type": "string"
+        },
+        "elapsed_time": {
+          "title": "Elapsed Time",
+          "type": "number"
+        },
+        "elapsed_time_unit": {
+          "title": "Elapsed Time Unit",
+          "type": "string"
+        },
+        "timing_basis": {
+          "enum": [
+            "actual",
+            "nominal"
+          ],
+          "title": "Timing Basis",
+          "type": "string"
+        },
+        "time_origin": {
+          "default": "protocol_reference",
+          "enum": [
+            "protocol_reference",
+            "index_intervention"
+          ],
+          "title": "Time Origin",
+          "type": "string"
+        },
+        "intervention": {
+          "enum": [
+            "treatment",
+            "vehicle",
+            "untreated"
+          ],
+          "title": "Intervention",
+          "type": "string"
+        },
+        "compound_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Compound Id"
+        },
+        "administration_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Administration Ref"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sample_id",
+        "subject_id",
+        "matrix",
+        "timebase_id",
+        "elapsed_time",
+        "elapsed_time_unit",
+        "timing_basis",
+        "intervention",
+        "source_ref"
+      ],
+      "title": "EndpointSample",
       "type": "object"
     },
     "Observation": {

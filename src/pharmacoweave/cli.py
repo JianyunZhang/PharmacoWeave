@@ -234,6 +234,11 @@ def main(argv: list[str] | None = None) -> int:
     endpoints.add_argument("--expect-sha256", help="Expected SHA-256 of the upstream manifest.json")
     endpoints.add_argument("--bundle", type=Path, help="Include the assessment in a new result bundle")
     endpoints.add_argument("--run-id", help="Run identity for the result bundle")
+    comparison = commands.add_parser("compare-endpoint", help="Compare one prespecified continuous endpoint")
+    comparison.add_argument("study_dir", type=Path)
+    comparison.add_argument("--design", required=True, type=Path)
+    comparison.add_argument("--bundle", type=Path)
+    comparison.add_argument("--run-id")
     mcp = commands.add_parser("mcp", help="Serve one selected endpoint assessment over read-only stdio")
     mcp.add_argument("--assessment", required=True, type=Path)
     mcp.add_argument("--expect-sha256", required=True, help="Expected SHA-256 of the assessment JSON file")
@@ -353,6 +358,8 @@ def main(argv: list[str] | None = None) -> int:
             return _capabilities()
         if args.command == "assess-endpoints":
             return _assess_endpoints(args)
+        if args.command == "compare-endpoint":
+            return _experimental(args)
         if args.command == "mcp":
             from pharmacoweave.mcp_server import serve_assessment
 
@@ -361,7 +368,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "export-schemas":
             return _export_schemas(args.directory)
     except (PharmacoWeaveError, OSError, ValidationError) as exc:
-        if args.command in {"assess-endpoints", "mcp"}:
+        if args.command in {
+            "assess-endpoints",
+            "mcp",
+            "compare-endpoint",
+        }:
             print(json.dumps({"error": type(exc).__name__, "message": str(exc)}), file=sys.stderr)
         elif isinstance(exc, PharmacoWeaveError):
             print(exc)
@@ -1076,6 +1087,24 @@ def _assess_endpoints(args: argparse.Namespace) -> int:
     if args.bundle is not None:
         study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, endpoint_assessment=assessment)
     print(json.dumps(assessment.model_dump(mode="json"), allow_nan=False))
+    return 0
+
+
+def _experimental(args: argparse.Namespace) -> int:
+    from pharmacoweave.core.study import PharmacologyStudy
+
+    if getattr(args, "run_id", None) and not args.bundle:
+        raise IngestError("--run-id requires --bundle.")
+    if args.command == "compare-endpoint":
+        from pharmacoweave.pd_models.controlled_endpoint import EndpointDesign, compare_endpoint
+
+        study = PharmacologyStudy.from_files(args.study_dir)
+        design = EndpointDesign.model_validate_json(args.design.read_bytes())
+        comparison = compare_endpoint(study, design)
+        if args.bundle:
+            study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id,
+                                endpoint_comparison=comparison)
+        print(json.dumps(comparison.model_dump(mode="json"), allow_nan=False))
     return 0
 
 

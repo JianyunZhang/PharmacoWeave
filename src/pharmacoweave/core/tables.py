@@ -69,6 +69,10 @@ SAMPLE_COLUMNS = (
     "timebase_id",
     "is_predose",
 )
+ENDPOINT_SAMPLE_COLUMNS = (
+    "sample_id", "subject_id", "matrix", "timebase_id", "elapsed_time", "elapsed_time_unit",
+    "timing_basis", "time_origin", "intervention", "compound_id", "administration_ref", "source_ref",
+)
 URINE_COLLECTION_COLUMNS = (
     "collection_id",
     "sample_id",
@@ -115,6 +119,7 @@ FLOAT_COLUMNS = frozenset(
         "infusion_duration",
         "body_weight_normalized_value",
         "time_since_dose",
+        "elapsed_time",
         "numeric_value",
         "interval_start_since_dose",
         "volume",
@@ -131,7 +136,7 @@ REQUIRED_TABLES = (
     "biosamples",
     "observations",
 )
-OPTIONAL_TABLES = ("identity_map", "urine_collections")
+OPTIONAL_TABLES = ("identity_map", "urine_collections", "endpoint_samples")
 TABLE_COLUMNS = {
     "subjects": SUBJECT_COLUMNS,
     "compounds": COMPOUND_COLUMNS,
@@ -139,6 +144,7 @@ TABLE_COLUMNS = {
     "assays": ASSAY_COLUMNS,
     "dosing_events": DOSE_COLUMNS,
     "biosamples": SAMPLE_COLUMNS,
+    "endpoint_samples": ENDPOINT_SAMPLE_COLUMNS,
     "observations": OBSERVATION_COLUMNS,
     "identity_map": IDENTITY_COLUMNS,
     "urine_collections": URINE_COLLECTION_COLUMNS,

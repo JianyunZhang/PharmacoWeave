@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from pharmacoweave.core.provenance import ResultBundleManifest
     from pharmacoweave.core.validation import ValidationReport
     from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
+    from pharmacoweave.pd_models.controlled_endpoint import EndpointComparison
     from pharmacoweave.pk_nca.destructive import DestructiveNcaResult
 
 from pharmacoweave.core.entities import (
@@ -21,6 +22,7 @@ from pharmacoweave.core.entities import (
     Biosample,
     Compound,
     DoseEvent,
+    EndpointSample,
     Observation,
     Record,
     StudyMetadata,
@@ -45,6 +47,7 @@ class PharmacologyStudy(Record):
     assays: list[Assay] = Field(default_factory=list)
     dose_events: list[DoseEvent] = Field(default_factory=list)
     biosamples: list[Biosample] = Field(default_factory=list)
+    endpoint_samples: list[EndpointSample] = Field(default_factory=list)
     urine_collections: list[UrineCollection] = Field(default_factory=list)
     observations: list[Observation] = Field(default_factory=list)
     identity_links: list[IdentityLink] = Field(default_factory=list)
@@ -56,6 +59,12 @@ class PharmacologyStudy(Record):
         """Files hashed when this study was read from a directory."""
 
         return tuple(self._source_files)
+
+    def samples_by_id(self) -> dict[str, Biosample | EndpointSample]:
+        """Both specimen kinds share the observation foreign-key namespace."""
+        samples: dict[str, Biosample | EndpointSample] = {s.sample_id: s for s in self.biosamples}
+        samples.update({s.sample_id: s for s in self.endpoint_samples})
+        return samples
 
     def attach_source_files(self, files: list[SourceFile]) -> None:
         """Record input-file hashes. This does not change scientific fields."""
@@ -139,6 +148,7 @@ class PharmacologyStudy(Record):
         schedule_exposure: Any | None = None,
         effect_compartment_fit: Any | None = None,
         endpoint_assessment: EndpointAssessment | None = None,
+        endpoint_comparison: EndpointComparison | None = None,
     ) -> ResultBundleManifest:
         """Write a research-use result bundle. Fails when validation has errors."""
 
@@ -164,6 +174,7 @@ class PharmacologyStudy(Record):
             schedule_exposure=schedule_exposure,
             effect_compartment_fit=effect_compartment_fit,
             endpoint_assessment=endpoint_assessment,
+            endpoint_comparison=endpoint_comparison,
         )
 
     def run_nca(self, config: str | Path | Any) -> list[NcaParameterSet]:

@@ -23,6 +23,7 @@ from pharmacoweave.core.entities import (
     Biosample,
     Compound,
     DoseEvent,
+    EndpointSample,
     Observation,
     ObservationStatus,
     ObservationType,
@@ -43,6 +44,7 @@ _MODELS: dict[str, type[Record]] = {
     "assays": Assay,
     "dosing_events": DoseEvent,
     "biosamples": Biosample,
+    "endpoint_samples": EndpointSample,
     "observations": Observation,
     "identity_map": IdentityLink,
 }
@@ -454,6 +456,7 @@ def ingest_study_from_mapping(
         assays=loaded_entities["assays"],  # type: ignore[arg-type]
         dose_events=loaded_entities["dosing_events"],  # type: ignore[arg-type]
         biosamples=loaded_entities["biosamples"],  # type: ignore[arg-type]
+        endpoint_samples=loaded_entities["endpoint_samples"],  # type: ignore[arg-type]
         observations=loaded_entities["observations"],  # type: ignore[arg-type]
         identity_links=loaded_entities["identity_map"],  # type: ignore[arg-type]
     )

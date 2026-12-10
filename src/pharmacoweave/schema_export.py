@@ -19,6 +19,7 @@ from pharmacoweave.ingestion.mapping import IngestMappingConfig
 from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
 from pharmacoweave.pbpk.physiology_table import PhysiologyTableCheck
 from pharmacoweave.pbpk.steady_state import SteadyStatePbpk
+from pharmacoweave.pd_models.controlled_endpoint import EndpointComparison, EndpointDesign
 from pharmacoweave.pd_models.effect_compartment import (
     EffectCompartmentFitReport,
     EffectCompartmentSimulation,
@@ -39,6 +40,8 @@ from pharmacoweave.simulation.schedule import ScheduleExposureResult
 from pharmacoweave.toxicology.records import ToxEndpointSet
 
 CONTRACTS: dict[str, type[BaseModel]] = {
+    "endpoint_design.schema.json": EndpointDesign,
+    "endpoint_comparison.schema.json": EndpointComparison,
     "endpoint_assessment.schema.json": EndpointAssessment,
     "result_bundle.schema.json": ResultBundleManifest,
     "evidence_exchange.schema.json": EvidenceExchange,

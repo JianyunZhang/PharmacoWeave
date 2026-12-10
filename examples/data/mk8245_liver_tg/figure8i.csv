@@ -1,0 +1,17 @@
+subject_id,arm,kind,article,administration,sample_id,observation_id,cell,tg_mg_g
+AAV-1,AAV,vehicle,,Wu et al. Figure 8I AAV oral vehicle arm,liver-AAV-1,TG-AAV-1,Figure 8I!B3,136.38
+AAV-2,AAV,vehicle,,Wu et al. Figure 8I AAV oral vehicle arm,liver-AAV-2,TG-AAV-2,Figure 8I!B4,139.16
+AAV-3,AAV,vehicle,,Wu et al. Figure 8I AAV oral vehicle arm,liver-AAV-3,TG-AAV-3,Figure 8I!B5,103.95
+AAV-4,AAV,vehicle,,Wu et al. Figure 8I AAV oral vehicle arm,liver-AAV-4,TG-AAV-4,Figure 8I!B6,117.85
+AAV-5,AAV,vehicle,,Wu et al. Figure 8I AAV oral vehicle arm,liver-AAV-5,TG-AAV-5,Figure 8I!B7,78.94
+AAV-6,AAV,vehicle,,Wu et al. Figure 8I AAV oral vehicle arm,liver-AAV-6,TG-AAV-6,Figure 8I!B8,126
+AAV-7,AAV,vehicle,,Wu et al. Figure 8I AAV oral vehicle arm,liver-AAV-7,TG-AAV-7,Figure 8I!B9,122.74
+AAV-8,AAV,vehicle,,Wu et al. Figure 8I AAV oral vehicle arm,liver-AAV-8,TG-AAV-8,Figure 8I!B10,109.33
+MK-1,MK,treatment,MK-8245,Wu et al. Figure 8I MK oral MK-8245 arm,liver-MK-1,TG-MK-1,Figure 8I!C3,103.38
+MK-2,MK,treatment,MK-8245,Wu et al. Figure 8I MK oral MK-8245 arm,liver-MK-2,TG-MK-2,Figure 8I!C4,90.98
+MK-3,MK,treatment,MK-8245,Wu et al. Figure 8I MK oral MK-8245 arm,liver-MK-3,TG-MK-3,Figure 8I!C5,92.45
+MK-4,MK,treatment,MK-8245,Wu et al. Figure 8I MK oral MK-8245 arm,liver-MK-4,TG-MK-4,Figure 8I!C6,105
+MK-5,MK,treatment,MK-8245,Wu et al. Figure 8I MK oral MK-8245 arm,liver-MK-5,TG-MK-5,Figure 8I!C7,92
+MK-6,MK,treatment,MK-8245,Wu et al. Figure 8I MK oral MK-8245 arm,liver-MK-6,TG-MK-6,Figure 8I!C8,115
+MK-7,MK,treatment,MK-8245,Wu et al. Figure 8I MK oral MK-8245 arm,liver-MK-7,TG-MK-7,Figure 8I!C9,85.3
+MK-8,MK,treatment,MK-8245,Wu et al. Figure 8I MK oral MK-8245 arm,liver-MK-8,TG-MK-8,Figure 8I!C10,97.32

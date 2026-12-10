@@ -78,6 +78,7 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "pd_models",
         "P1",
         "partial",
+        "Two-arm continuous endpoints with Welch intervals, "
         "Original-scale nonlinear LS for direct/sigmoid Emax, effect-compartment forward curve, "
         "and ke0/Emax/EC50 link estimation under fixed E0/Hill and 1c IV bolus PK. Indirect response is not fitted.",
     ),

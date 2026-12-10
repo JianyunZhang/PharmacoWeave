@@ -14,6 +14,7 @@ python -m pharmacoweave.schema_export
 | `evidence_exchange.schema.json` | 跨项目证据交换 |
 | `endpoint_assessment.schema.json` | 已选药物的给药、药效与毒理覆盖、逐样本读数，以及可选的 TheraWeave 审查记录。独立契约版本为字符串 `"1"`。 |
 | `pharmacology_study.schema.json` | 内存中的研究 |
+| `endpoint_design.schema.json`、`endpoint_comparison.schema.json` | 两组主要终点设计、逐动物纳入决定和 Welch 置信区间 |
 | `analysis_records.schema.json` | 模型、拟合、NCA 和诊断记录 |
 | `nca_config.schema.json` | 第一版 NCA 配置 |
 | `destructive_nca_config.schema.json` | 破坏性采样队列和名义时点配置 |

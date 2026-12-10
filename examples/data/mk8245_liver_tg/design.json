@@ -1,0 +1,17 @@
+{
+  "study_id": "WU-85131-F8I",
+  "design_version": "1",
+  "protocol_ref": "Retrospective benchmark contrast fixed to Wu et al. Figure 8I columns MK versus AAV",
+  "treatment_group": "MK",
+  "control_group": "AAV",
+  "control_kind": "vehicle",
+  "compound_id": "MK-8245",
+  "assay_id": "liver-TG",
+  "unit": "mg/g",
+  "direction": "lower_is_better",
+  "experimental_unit": "subject",
+  "timebase_id": "PROTOCOL-W0",
+  "timing_basis": "nominal",
+  "endpoint_window": {"start_h": 2184, "end_h": 2184},
+  "baseline": "post_only"
+}

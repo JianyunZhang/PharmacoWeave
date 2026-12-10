@@ -123,7 +123,8 @@ def _unique_ids(study: PharmacologyStudy, issues: list[ValidationIssue]) -> None
     _duplicates("analyte", [item.analyte_id for item in study.analytes], issues)
     _duplicates("assay", [item.assay_id for item in study.assays], issues)
     _duplicates("dose_event", [item.dose_event_id for item in study.dose_events], issues)
-    _duplicates("biosample", [item.sample_id for item in study.biosamples], issues)
+    _duplicates("biosample", [s.sample_id for s in study.biosamples] + [s.sample_id for s in study.endpoint_samples],
+                issues)
     _duplicates("observation", [item.observation_id for item in study.observations], issues)
     _duplicates("urine_collection", [item.collection_id for item in study.urine_collections], issues)
     _duplicates("identity_link", [item.link_id for item in study.identity_links], issues)
@@ -183,6 +184,7 @@ def _foreign_keys(study: PharmacologyStudy, issues: list[ValidationIssue]) -> No
     assays = {item.assay_id for item in study.assays}
     doses = {item.dose_event_id for item in study.dose_events}
     samples = {item.sample_id for item in study.biosamples}
+    endpoint_ids = {item.sample_id for item in study.endpoint_samples}
     timebases = {item.timebase_id for item in study.metadata.timebases}
     for analyte in study.analytes:
         if analyte.compound_id is not None and analyte.compound_id not in compounds:
@@ -203,9 +205,20 @@ def _foreign_keys(study: PharmacologyStudy, issues: list[ValidationIssue]) -> No
         if sample.timebase_id not in timebases:
             _missing(issues, "biosample", sample.sample_id, "timebase_id", sample.timebase_id)
         _matrix(issues, "biosample", sample.sample_id, sample.matrix)
+    for specimen in study.endpoint_samples:
+        if specimen.subject_id not in subjects:
+            _missing(issues, "endpoint_sample", specimen.sample_id, "subject_id", specimen.subject_id)
+        if specimen.compound_id is not None and specimen.compound_id not in compounds:
+            _missing(issues, "endpoint_sample", specimen.sample_id, "compound_id", specimen.compound_id)
+        if specimen.timebase_id not in timebases:
+            _missing(issues, "endpoint_sample", specimen.sample_id, "timebase_id", specimen.timebase_id)
+        _matrix(issues, "endpoint_sample", specimen.sample_id, specimen.matrix)
     for observation in study.observations:
-        if observation.sample_id not in samples:
+        if observation.sample_id not in samples and observation.sample_id not in endpoint_ids:
             _missing(issues, "observation", observation.observation_id, "sample_id", observation.sample_id)
+        if observation.sample_id in endpoint_ids and observation.observation_type == ObservationType.CONCENTRATION:
+            _add(issues, "error", "pk_requires_dose", "PK observations require a dose-linked biosample.",
+                 "observation", observation.observation_id)
         if observation.analyte_id is not None and observation.analyte_id not in analytes:
             _missing(issues, "observation", observation.observation_id, "analyte_id", observation.analyte_id)
         if observation.assay_id is not None and observation.assay_id not in assays:
@@ -346,7 +359,7 @@ def _urine_collections(study: PharmacologyStudy, issues: list[ValidationIssue]) 
 
 
 def _observations(study: PharmacologyStudy, issues: list[ValidationIssue]) -> None:
-    samples = {item.sample_id: item for item in study.biosamples}
+    samples = study.samples_by_id()
     compounds = {item.compound_id: item for item in study.compounds}
     analytes = {item.analyte_id: item for item in study.analytes}
     assays = {item.assay_id: item for item in study.assays}
@@ -369,6 +382,9 @@ def _observations(study: PharmacologyStudy, issues: list[ValidationIssue]) -> No
             )
         if assay is None:
             continue
+        if analyte is None and sample is not None and assay.matrix != sample.matrix:
+            _add(issues, "error", "matrix_conflict", "Assay and sample matrices differ.",
+                 "observation", observation.observation_id)
         if analyte is not None and assay.analyte_id != analyte.analyte_id:
             _add(
                 issues,
