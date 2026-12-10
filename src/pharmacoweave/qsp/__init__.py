@@ -1,8 +1,4 @@
-"""Linear turnover equations. Networks are not simulated.
-
-``run_in_process`` still refuses a QSP network. The turnover functions evaluate
-supplied closed forms and do not estimate parameters.
-"""
+"""Turnover responses and a five-pool feedback model driven by a supplied exposure history."""
 
 from pharmacoweave.core.roadmap import status
 from pharmacoweave.errors import PlannedCapabilityError
@@ -14,11 +10,15 @@ from pharmacoweave.qsp.inhibited_turnover import (
     InhibitedTurnoverSimulation,
     simulate_constant_inhibition_turnover,
 )
+from pharmacoweave.qsp.myelosuppression import MarrowResult, MarrowScenario, simulate_myelosuppression
 from pharmacoweave.qsp.turnover import TurnoverSimulation, simulate_linear_turnover
 
 STATUS = status("qsp")
 
 __all__ = [
+    "MarrowResult",
+    "MarrowScenario",
+    "simulate_myelosuppression",
     "STATUS",
     "ConcentrationTurnoverSimulation",
     "InhibitedTurnoverSimulation",
@@ -30,14 +30,15 @@ __all__ = [
 ]
 
 
-def run_in_process(*_args: object, **_kwargs: object) -> None:
-    """Refuse an in-process QSP model."""
-
+def run_in_process(request: object = None, *args: object, **kwargs: object) -> MarrowResult:
+    """Evaluate the registered transit/feedback scenario."""
+    if isinstance(request, MarrowScenario) and not args and not kwargs:
+        return simulate_myelosuppression(request)
     raise PlannedCapabilityError(
         module="qsp",
         phase="P4",
         detail=(
-            "QSP networks are not implemented. simulate_linear_turnover and "
-            "simulate_constant_inhibition_turnover evaluate supplied closed forms and do not estimate parameters."
+            "Supply a MarrowScenario for the five-pool transit/feedback model. Other network topologies require "
+            "their own validated equations and inputs."
         ),
     )

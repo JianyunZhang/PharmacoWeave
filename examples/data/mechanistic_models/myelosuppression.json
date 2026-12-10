@@ -1,0 +1,14 @@
+{
+  "kind": "feedback_myelosuppression",
+  "study_id": "PW-SYNTH-IV-001",
+  "compound_id": "PW-0001",
+  "context": "Synthetic inhibition pulse, transit delay and feedback recovery",
+  "source": "Synthetic benchmark values in the five-pool Friberg model",
+  "baseline_1e9_l": 5, "mean_transit_time_h": 48, "feedback_exponent": 0.2,
+  "emax": 0.8, "ec50_mg_l": 2,
+  "exposures": [
+    {"start_h":0,"end_h":24,"concentration_mg_l":4},
+    {"start_h":24,"end_h":144,"concentration_mg_l":0}
+  ],
+  "times_h": [0, 12, 24, 36, 48, 72, 96, 120, 144]
+}

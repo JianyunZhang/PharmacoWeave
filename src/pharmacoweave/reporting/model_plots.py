@@ -5,6 +5,7 @@ from xml.sax.saxutils import escape
 
 from pharmacoweave.pbpk.perfusion import DynamicPerfusionResult
 from pharmacoweave.population_pk.mixed import PopulationFit
+from pharmacoweave.qsp.myelosuppression import MarrowResult
 from pharmacoweave.reporting.figures import PredictedPoint, _frame, goodness_of_fit_svg
 
 
@@ -28,6 +29,14 @@ def record_figure(record: object) -> str | None:
             for name in record.curve[0].concentrations_mg_l
         }
         title, unit = "Predicted perfusion-limited distribution", "Concentration (mg/L)"
+    elif isinstance(record, MarrowResult):
+        times = record.request.times_h
+        series = {
+            "Proliferating": [p.proliferating for p in record.curve],
+            **{f"Transit {i + 1}": [p.transit[i] for p in record.curve] for i in range(3)},
+            "Circulating": [p.circulating for p in record.curve],
+        }
+        title, unit = "Predicted transit and feedback response", "Cell pool (10⁹/L)"
     else:
         return None
     width, height = 680, 330

@@ -26,6 +26,7 @@ from pharmacoweave.population_pk.two_stage import (
 )
 from pharmacoweave.qsp.concentration_turnover import simulate_concentration_driven_turnover
 from pharmacoweave.qsp.inhibited_turnover import simulate_constant_inhibition_turnover
+from pharmacoweave.qsp.myelosuppression import MarrowScenario, simulate_myelosuppression
 from pharmacoweave.qsp.turnover import simulate_linear_turnover
 from pharmacoweave.simulation.schedule import ScheduleExposureRequest, simulate_explicit_dosing_schedule
 
@@ -41,6 +42,8 @@ def evaluate_accepted_record(payload: dict[str, Any]) -> BaseModel | Sequence[Ba
     body = {key: value for key, value in payload.items() if key != "kind"}
     if kind == "dynamic_perfusion":
         return simulate_perfusion(PerfusionScenario.model_validate(body))
+    if kind == "feedback_myelosuppression":
+        return simulate_myelosuppression(MarrowScenario.model_validate(body))
     if kind == "linear_turnover":
         return simulate_linear_turnover(**body)
     if kind == "inhibited_turnover":

@@ -30,6 +30,27 @@ def perfusion():
     return sol.y.T.tolist()
 
 
+def myelosuppression():
+    # Integrate counts directly with fixed-step RK4, including a hard interval boundary at 24 h.
+    def rates(y, inhibition):
+        p, t1, t2, t3, circ = y
+        return np.array([p * ((1 - inhibition) * (5 / circ) ** 0.2 - 1), p - t1, t1 - t2, t2 - t3, t3 - circ]) / 12
+
+    y = np.full(5, 5.0)
+    result = [y.tolist()]
+    for step in range(144 * 32):
+        inhibition = 0.8 * 4 / 6 if step < 24 * 32 else 0
+        h = 1 / 32
+        a = rates(y, inhibition)
+        b = rates(y + h * a / 2, inhibition)
+        c = rates(y + h * b / 2, inhibition)
+        d = rates(y + h * c, inhibition)
+        y += h * (a + 2 * b + 2 * c + d) / 6
+        if (step + 1) / 32 in (12, 24, 36, 48, 72, 96, 120, 144):
+            result.append(y.tolist())
+    return result
+
+
 if __name__ == "__main__":
     # Balanced IV log concentrations have slope -0.2, inverse intercept volume 2,
     # subject offsets {-0.5,-0.25,0,0.25,0.5}, within-profile errors {0.1,-0.1,-0.1,0.1}.
@@ -37,6 +58,7 @@ if __name__ == "__main__":
     sigma2 = 0.04 / 3
     result = {
         "perfusion_amounts_mg": perfusion(),
+        "myelosuppression_counts_1e9_l": myelosuppression(),
         "population_iv": {
             "kel_per_h": 0.2,
             "volume_l": 2,

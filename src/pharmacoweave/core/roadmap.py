@@ -121,7 +121,7 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "P3",
         "partial",
         "Closed forms for linear turnover, constant inhibition, and production driven by an IV bolus "
-        "concentration. QSP networks are not simulated.",
+        "concentration, and a five-pool Friberg transit/feedback network driven by explicit exposure intervals.",
     ),
     ModuleStatus(
         "simulation",

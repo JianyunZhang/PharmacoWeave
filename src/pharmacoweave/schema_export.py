@@ -41,6 +41,7 @@ from pharmacoweave.population_pk.results import PopulationResultTable
 from pharmacoweave.population_pk.two_stage import LogParameterSummary
 from pharmacoweave.qsp.concentration_turnover import ConcentrationTurnoverSimulation
 from pharmacoweave.qsp.inhibited_turnover import InhibitedTurnoverSimulation
+from pharmacoweave.qsp.myelosuppression import MarrowResult, MarrowScenario
 from pharmacoweave.qsp.turnover import TurnoverSimulation
 from pharmacoweave.simulation.engine_protocol import CallerEngineRun, EngineResponse
 from pharmacoweave.simulation.exposure import ExposureSimulationResult
@@ -49,10 +50,12 @@ from pharmacoweave.toxicology.records import ToxEndpointSet
 
 CONTRACTS: dict[str, type[BaseModel]] = {
     "perfusion_scenario.schema.json": PerfusionScenario,
+    "marrow_scenario.schema.json": MarrowScenario,
     "fep_import.schema.json": FepDesign,
     "glide_import.schema.json": GlideDesign,
     "desmond_import.schema.json": DesmondDesign,
     "dynamic_perfusion.schema.json": DynamicPerfusionResult,
+    "feedback_myelosuppression.schema.json": MarrowResult,
     "population_pk_design.schema.json": PopulationDesign,
     "population_pk_fit.schema.json": PopulationFit,
     "endpoint_family_design.schema.json": EndpointFamilyDesign,

@@ -38,6 +38,19 @@ def test_perfusion_matches_independent_differential_equations_and_mass_balance()
             evaluate_accepted_record(cfg | invalid)
 
 
+def test_feedback_transit_model_matches_independent_rk4_and_baseline():
+    cfg = read("myelosuppression.json")
+    result = evaluate_accepted_record(cfg)
+    for point, expected in zip(result.curve, TRUTH["myelosuppression_counts_1e9_l"], strict=True):
+        assert [point.proliferating, *point.transit, point.circulating] == pytest.approx(expected, abs=2e-7)
+    assert result.curve[4].circulating < result.curve[2].circulating
+    assert result.curve[-1].circulating > result.curve[6].circulating
+    baseline = evaluate_accepted_record(cfg | {"emax": 0})
+    assert all(p.circulating == pytest.approx(5) for p in baseline.curve)
+    with pytest.raises((AnalysisError, ValidationError)):
+        evaluate_accepted_record(cfg | {"exposures": [cfg["exposures"][1]]})
+
+
 def synthetic_iv():
     study = build_study()
     subjects, doses, samples, rows = [], [], [], []

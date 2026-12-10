@@ -12,12 +12,13 @@ from pharmacoweave.pbpk.perfusion import DynamicPerfusionResult
 from pharmacoweave.pd_models.endpoint_family import EndpointFamilyReport, compare_endpoint_family
 from pharmacoweave.pd_models.plate_response import PlateResponse
 from pharmacoweave.population_pk.mixed import PopulationFit, fit_population_pk
+from pharmacoweave.qsp.myelosuppression import MarrowResult
 
 
 def bind_extended_record(study: PharmacologyStudy, record: Any, plate: PlateResponse | None = None) -> None:
     """Check identity before creating an output directory. Legacy accepted-record kinds retain their own contract."""
     ids = {c.compound_id for c in study.compounds}
-    if isinstance(record, DynamicPerfusionResult):
+    if isinstance(record, (DynamicPerfusionResult, MarrowResult)):
         if record.request.study_id != study.metadata.study_id or record.request.compound_id not in ids:
             raise AnalysisError("The mechanistic scenario must name the bundle study and a registered compound.")
     elif isinstance(record, PopulationFit):
@@ -160,6 +161,18 @@ def compound_rows(payload: Any) -> dict[str, list[tuple[str, dict[str, Any]]]]:
                 "predicted",
                 dict(time_h=point.time_h, n_times=len(perf.curve), parameter_source=perf.request.source),
             )
+    elif name == "pharmacoweave-feedback-myelopoiesis":
+        marrow = MarrowResult.model_validate(payload)
+        point_m = marrow.curve[-1]
+        add(
+            marrow.request.compound_id,
+            "models",
+            f"Circulating cells at {point_m.time_h:g} h",
+            point_m.circulating,
+            "10^9/L",
+            "predicted",
+            point_m.model_dump(mode="json"),
+        )
     elif name == "pharmacoweave-gdsc-repeatability":
         summary = GdscSummary.model_validate(payload)
         add(

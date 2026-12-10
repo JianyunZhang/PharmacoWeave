@@ -1,0 +1,203 @@
+{
+  "$defs": {
+    "ExposureInterval": {
+      "additionalProperties": false,
+      "properties": {
+        "start_h": {
+          "minimum": 0,
+          "title": "Start H",
+          "type": "number"
+        },
+        "end_h": {
+          "exclusiveMinimum": 0,
+          "title": "End H",
+          "type": "number"
+        },
+        "concentration_mg_l": {
+          "minimum": 0,
+          "title": "Concentration Mg L",
+          "type": "number"
+        }
+      },
+      "required": [
+        "start_h",
+        "end_h",
+        "concentration_mg_l"
+      ],
+      "title": "ExposureInterval",
+      "type": "object"
+    },
+    "MarrowPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "time_h": {
+          "title": "Time H",
+          "type": "number"
+        },
+        "proliferating": {
+          "exclusiveMinimum": 0,
+          "title": "Proliferating",
+          "type": "number"
+        },
+        "transit": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            }
+          ],
+          "title": "Transit",
+          "type": "array"
+        },
+        "circulating": {
+          "exclusiveMinimum": 0,
+          "title": "Circulating",
+          "type": "number"
+        }
+      },
+      "required": [
+        "time_h",
+        "proliferating",
+        "transit",
+        "circulating"
+      ],
+      "title": "MarrowPoint",
+      "type": "object"
+    },
+    "MarrowScenario": {
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "context": {
+          "minLength": 1,
+          "title": "Context",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "times_h": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "title": "Times H",
+          "type": "array"
+        },
+        "baseline_1e9_l": {
+          "exclusiveMinimum": 0,
+          "title": "Baseline 1E9 L",
+          "type": "number"
+        },
+        "mean_transit_time_h": {
+          "exclusiveMinimum": 0,
+          "title": "Mean Transit Time H",
+          "type": "number"
+        },
+        "feedback_exponent": {
+          "minimum": 0,
+          "title": "Feedback Exponent",
+          "type": "number"
+        },
+        "emax": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Emax",
+          "type": "number"
+        },
+        "ec50_mg_l": {
+          "exclusiveMinimum": 0,
+          "title": "Ec50 Mg L",
+          "type": "number"
+        },
+        "exposures": {
+          "items": {
+            "$ref": "#/$defs/ExposureInterval"
+          },
+          "minItems": 1,
+          "title": "Exposures",
+          "type": "array"
+        }
+      },
+      "required": [
+        "study_id",
+        "compound_id",
+        "context",
+        "source",
+        "times_h",
+        "baseline_1e9_l",
+        "mean_transit_time_h",
+        "feedback_exponent",
+        "emax",
+        "ec50_mg_l",
+        "exposures"
+      ],
+      "title": "MarrowScenario",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_name": {
+      "const": "pharmacoweave-feedback-myelopoiesis",
+      "default": "pharmacoweave-feedback-myelopoiesis",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "request": {
+      "$ref": "#/$defs/MarrowScenario"
+    },
+    "curve": {
+      "items": {
+        "$ref": "#/$defs/MarrowPoint"
+      },
+      "title": "Curve",
+      "type": "array"
+    },
+    "evidence_grade": {
+      "const": "predicted",
+      "default": "predicted",
+      "title": "Evidence Grade",
+      "type": "string"
+    },
+    "constitutes_dosing_recommendation": {
+      "const": false,
+      "default": false,
+      "title": "Constitutes Dosing Recommendation",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "request",
+    "curve"
+  ],
+  "title": "MarrowResult",
+  "type": "object"
+}
