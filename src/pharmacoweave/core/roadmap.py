@@ -78,8 +78,8 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "pd_models",
         "P1",
         "partial",
-        "Two-arm and matched/cage contrasts, simultaneous intervals and raw-plate relative IC50/EC50, "
-        "Original-scale nonlinear LS for direct/sigmoid Emax, effect-compartment forward curve, "
+        "Two-arm contrasts, matched pairs, cage randomization and simultaneous intervals, raw/GDSC plates, "
+        "relative IC50/EC50, direct/sigmoid Emax, "
         "and ke0/Emax/EC50 link estimation under fixed E0/Hill and 1c IV bolus PK. Indirect response is not fitted.",
     ),
     ModuleStatus(

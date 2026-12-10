@@ -262,9 +262,13 @@ def main(argv: list[str] | None = None) -> int:
     qikprop = commands.add_parser("audit-qikprop", help="Import a QikProp CSV and audit matched Caco-2 measurements")
     qikprop.add_argument("csv", type=Path)
     qikprop.add_argument("--design", required=True, type=Path)
-    qikprop.add_argument("--study", type=Path)
-    qikprop.add_argument("--bundle", type=Path)
-    qikprop.add_argument("--run-id")
+    gdsc = commands.add_parser("fit-gdsc", help="Fit a versioned GDSC single-agent raw well selection")
+    gdsc.add_argument("source", type=Path)
+    gdsc.add_argument("--design", required=True, type=Path)
+    for command in (gdsc, qikprop):
+        command.add_argument("--study", type=Path)
+        command.add_argument("--bundle", type=Path)
+        command.add_argument("--run-id")
     mcp = commands.add_parser("mcp", help="Serve one checksummed research snapshot over read-only stdio")
     snapshot = mcp.add_mutually_exclusive_group(required=True)
     snapshot.add_argument("--assessment", type=Path)
@@ -386,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
             return _capabilities()
         if args.command == "assess-endpoints":
             return _assess_endpoints(args)
-        if args.command == "compare-endpoint-family":
+        if args.command in {"compare-endpoint-family", "fit-gdsc"}:
             return _roadmap_extension(args)
         if args.command in {"compare-endpoint", "fit-plate", "compare-compounds", "audit-qikprop"}:
             return _experimental(args)
@@ -409,6 +413,7 @@ def main(argv: list[str] | None = None) -> int:
             "compare-compounds",
             "audit-qikprop",
             "compare-endpoint-family",
+            "fit-gdsc",
             "accepted-record",
         }:
             print(json.dumps({"error": type(exc).__name__, "message": str(exc)}), file=sys.stderr)
@@ -1197,16 +1202,32 @@ def _experimental(args: argparse.Namespace) -> int:
 
 
 def _roadmap_extension(args: argparse.Namespace) -> int:
+    from pydantic import BaseModel
+
     from pharmacoweave.core.study import PharmacologyStudy
+    from pharmacoweave.ingestion.gdsc import GdscDesign, fit_gdsc
     from pharmacoweave.pd_models.endpoint_family import EndpointFamilyDesign, compare_endpoint_family
 
     if args.run_id and not args.bundle:
         raise IngestError("--run-id requires --bundle.")
     raw = args.design.read_bytes()
-    study = PharmacologyStudy.from_files(args.study_dir)
-    response = compare_endpoint_family(study, EndpointFamilyDesign.model_validate_json(raw))
-    if args.bundle:
-        study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, accepted_record=response)
+    response: BaseModel
+    if args.command == "compare-endpoint-family":
+        study = PharmacologyStudy.from_files(args.study_dir)
+        response = compare_endpoint_family(study, EndpointFamilyDesign.model_validate_json(raw))
+        if args.bundle:
+            study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, accepted_record=response)
+    else:
+        if bool(args.study) != bool(args.bundle):
+            raise IngestError("--study and --bundle must be supplied together.")
+        plate = None
+        gdsc = fit_gdsc(args.source, GdscDesign.model_validate_json(raw))
+        response, plate = gdsc, gdsc.response
+        record: BaseModel = gdsc.summary()
+        if args.bundle:
+            study = PharmacologyStudy.from_files(args.study)
+            study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id,
+                                accepted_record=record, plate_response=plate)
     print(json.dumps(response.model_dump(mode="json"), allow_nan=False))
     return 0
 

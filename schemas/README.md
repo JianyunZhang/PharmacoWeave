@@ -19,6 +19,7 @@ python -m pharmacoweave.schema_export
 | `compound_comparison.schema.json` | 多研究受试物、条件、覆盖统计和结果包引用 |
 | `qikprop_audit_design.schema.json`、`qikprop_audit.schema.json` | QikProp CSV 身份、条件、预测属性、匹配偏差及跳过原因 |
 | `endpoint_family_design.schema.json`、`endpoint_family.schema.json` | 匹配对、整笼或独立受试者及多终点同时区间 |
+| `gdsc_design.schema.json`、`gdsc_result.schema.json` | GDSC 原始孔筛选、板与实验日期对应关系及可估运行的重复性 |
 | `analysis_records.schema.json` | 模型、拟合、NCA 和诊断记录 |
 | `nca_config.schema.json` | 第一版 NCA 配置 |
 | `destructive_nca_config.schema.json` | 破坏性采样队列和名义时点配置 |

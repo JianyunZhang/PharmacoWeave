@@ -16,6 +16,7 @@ from pharmacoweave.core.study import PharmacologyStudy
 from pharmacoweave.diagnostics.prediction_audit import PredictionAuditReport
 from pharmacoweave.diagnostics.qikprop import QikPropAudit, QikPropAuditDesign
 from pharmacoweave.dmpk.records import InVitroAdmeSet
+from pharmacoweave.ingestion.gdsc import GdscDesign, GdscResult
 from pharmacoweave.ingestion.mapping import IngestMappingConfig
 from pharmacoweave.integrations.compound_comparison import CompoundComparison
 from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
@@ -46,6 +47,8 @@ from pharmacoweave.toxicology.records import ToxEndpointSet
 CONTRACTS: dict[str, type[BaseModel]] = {
     "endpoint_family_design.schema.json": EndpointFamilyDesign,
     "endpoint_family.schema.json": EndpointFamilyReport,
+    "gdsc_design.schema.json": GdscDesign,
+    "gdsc_result.schema.json": GdscResult,
     "endpoint_design.schema.json": EndpointDesign,
     "compound_comparison.schema.json": CompoundComparison,
     "endpoint_comparison.schema.json": EndpointComparison,

@@ -1,0 +1,144 @@
+{
+  "$defs": {
+    "SourceFile": {
+      "additionalProperties": false,
+      "description": "Hash of one file that was read to build a study.",
+      "properties": {
+        "relative_path": {
+          "minLength": 1,
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relative_path",
+        "sha256",
+        "role"
+      ],
+      "title": "SourceFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "compound_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Compound Id",
+      "type": "string"
+    },
+    "drug_id": {
+      "exclusiveMinimum": 0,
+      "title": "Drug Id",
+      "type": "integer"
+    },
+    "project": {
+      "minLength": 1,
+      "title": "Project",
+      "type": "string"
+    },
+    "cell_line": {
+      "minLength": 1,
+      "title": "Cell Line",
+      "type": "string"
+    },
+    "drugset_id": {
+      "exclusiveMinimum": 0,
+      "title": "Drugset Id",
+      "type": "integer"
+    },
+    "seeding_density": {
+      "exclusiveMinimum": 0,
+      "title": "Seeding Density",
+      "type": "number"
+    },
+    "duration_days": {
+      "exclusiveMinimum": 0,
+      "title": "Duration Days",
+      "type": "number"
+    },
+    "assay": {
+      "const": "Glo",
+      "title": "Assay",
+      "type": "string"
+    },
+    "experiment_by_barcode": {
+      "additionalProperties": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "minProperties": 1,
+      "title": "Experiment By Barcode",
+      "type": "object"
+    },
+    "grouping_source": {
+      "minLength": 1,
+      "title": "Grouping Source",
+      "type": "string"
+    },
+    "upstream_reference": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceFile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "positive_tag": {
+      "enum": [
+        "PC-1",
+        "B"
+      ],
+      "title": "Positive Tag",
+      "type": "string"
+    },
+    "negative_tag": {
+      "enum": [
+        "NC-0",
+        "NC-1"
+      ],
+      "title": "Negative Tag",
+      "type": "string"
+    },
+    "min_z_prime": {
+      "default": 0.5,
+      "maximum": 1,
+      "title": "Min Z Prime",
+      "type": "number"
+    }
+  },
+  "required": [
+    "study_id",
+    "compound_id",
+    "drug_id",
+    "project",
+    "cell_line",
+    "drugset_id",
+    "seeding_density",
+    "duration_days",
+    "assay",
+    "experiment_by_barcode",
+    "grouping_source",
+    "positive_tag",
+    "negative_tag"
+  ],
+  "title": "GdscDesign",
+  "type": "object"
+}

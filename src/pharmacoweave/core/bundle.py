@@ -255,7 +255,7 @@ def export_bundle(
     if accepted_record is not None:
         from pharmacoweave.integrations.extension_records import bind_extended_record
 
-        bind_extended_record(study, accepted_record)
+        bind_extended_record(study, accepted_record, plate_response)
     destination = Path(path)
     if destination.exists():
         raise IngestError(f"{destination} already exists. Each run writes a new directory.")

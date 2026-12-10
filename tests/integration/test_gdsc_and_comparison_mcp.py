@@ -1,4 +1,5 @@
 import asyncio
+import csv
 import hashlib
 import sys
 
@@ -6,6 +7,55 @@ import pytest
 from examples.iv_bolus_case import build_study
 
 from pharmacoweave.cli import main
+from pharmacoweave.errors import IngestError
+from pharmacoweave.ingestion.gdsc import GdscDesign, fit_gdsc
+
+
+def test_native_gdsc_controls_experiment_nesting_and_raw_digest(tmp_path):
+    source = tmp_path / "wells.csv"
+    spec = GdscDesign(
+        study_id="S",
+        compound_id="C",
+        drug_id=7,
+        project="P",
+        cell_line="CELL",
+        drugset_id=1,
+        seeding_density=50,
+        duration_days=3,
+        assay="Glo",
+        experiment_by_barcode={"p1": "day1", "p2": "day1"},
+        grouping_source="one source preparation",
+        positive_tag="PC-1",
+        negative_tag="NC-1",
+    )
+    header = ("RESEARCH_PROJECT,CELL_LINE_NAME,DRUGSET_ID,SEEDING_DENSITY,DURATION,ASSAY,"
+              "BARCODE,POSITION,TAG,DRUG_ID,CONC,INTENSITY")
+    with source.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(header.split(","))
+        for barcode in spec.experiment_by_barcode:
+            for i, (tag, drug, conc, signal) in enumerate(
+                [
+                    ("NC-1", "", "", 99),
+                    ("NC-1", "", "", 101),
+                    ("PC-1", 11, 2, 1),
+                    ("PC-1", 11, 2, 2),
+                    ("L1-D1-S", 7, 0.5, 25),
+                    ("L2-D1-S", 8, 1, 39),
+                    ("B", "", "", 0),
+                ]
+            ):
+                w.writerow(["P", "CELL", 1, 50, 3, "Glo", barcode, i + 1, tag, drug, conc, signal])
+    res = fit_gdsc(source, spec)
+    assert len(res.response.assay.wells) == 10 and res.response.n_experiments == 1 and res.response.n_estimated == 0
+    assert res.response.assay.sources[0].sha256 == hashlib.sha256(source.read_bytes()).hexdigest()
+    assert res.response.assay.protocol.readout_time_h == 72 and res.geometric_sd_fold is None
+    with pytest.raises(IngestError, match="conditions"):
+        fit_gdsc(source, spec.model_copy(update={"cell_line": "wrong"}))
+    with source.open("a") as f:
+        f.write("P,CELL,1,50,3,Glo,p1,5,DMSO,,,25\n")
+    with pytest.raises(IngestError, match="multiple"):
+        fit_gdsc(source, spec)
 
 
 def test_comparison_snapshot_mcp_cannot_escape_the_selected_study(tmp_path, capsys):
