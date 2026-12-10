@@ -1,0 +1,9 @@
+{
+  "population_iv": {
+    "kel_per_h": 0.2,
+    "volume_l": 2,
+    "clearance_l_h": 0.4,
+    "residual_log_sd": 0.11547005383792516,
+    "between_log_sd": 0.3488074922742725
+  }
+}

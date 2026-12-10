@@ -21,6 +21,7 @@ python -m pharmacoweave.schema_export
 | `endpoint_family_design.schema.json`、`endpoint_family.schema.json` | 匹配对、整笼或独立受试者及多终点同时区间 |
 | `gdsc_design.schema.json`、`gdsc_result.schema.json` | GDSC 原始孔筛选、板与实验日期对应关系及可估运行的重复性 |
 | `fep_import.schema.json`、`glide_import.schema.json`、`desmond_import.schema.json`、`structural_outputs.schema.json` | 三类上游文件、实体映射、来源摘要、配体／边、姿势、逐帧 RMSD |
+| `population_pk_design.schema.json`、`population_pk_fit.schema.json` | 单剂量一室随机截距群体模型的观测选择、边际估计与条件预测 |
 | `analysis_records.schema.json` | 模型、拟合、NCA 和诊断记录 |
 | `nca_config.schema.json` | 第一版 NCA 配置 |
 | `destructive_nca_config.schema.json` | 破坏性采样队列和名义时点配置 |

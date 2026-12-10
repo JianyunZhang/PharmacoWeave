@@ -400,6 +400,5 @@ def render_compound_comparison(comparison: CompoundComparison) -> str:
         loader=PackageLoader("pharmacoweave.reporting", "templates"), autoescape=select_autoescape(default=True)
     )
     domains = ["activity", "exposure", "effect", "toxicity", "ADME"]
-    if any(s.domains.get("structure") for s in comparison.studies):
-        domains.append("structure")
+    domains.extend(d for d in ("structure", "models") if any(s.domains.get(d) for s in comparison.studies))
     return env.get_template("compound_comparison.html.j2").render(report=comparison, domains=domains)

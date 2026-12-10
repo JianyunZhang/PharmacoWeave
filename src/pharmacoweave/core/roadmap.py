@@ -106,8 +106,8 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "population_pk",
         "P2",
         "partial",
-        "Unweighted and weighted geometric means of finished individual estimates, plus a reader for "
-        "caller-supplied population tables. In-process NLME is refused. nlmixr2 is not imported or launched.",
+        "Two-stage summaries, external tables and exact marginal ML for a single-dose IV/oral one-compartment "
+        "population model with a subject random intercept and shared kinetic rates.",
     ),
     ModuleStatus(
         "pbpk",

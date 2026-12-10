@@ -649,6 +649,15 @@ def _write_bundle(
         paths["accepted_record"] = accepted_path
         _write_json(destination / accepted_path, _json_ready(accepted_record))
         counts["n_accepted_record_artifacts"] = 1
+        from pharmacoweave.reporting.model_plots import record_figure
+
+        svg = record_figure(accepted_record)
+        if svg is not None:
+            paths["accepted_record_figure"] = "figures/accepted_record.svg"
+            target = destination / paths["accepted_record_figure"]
+            target.parent.mkdir(exist_ok=True)
+            target.write_text(svg, encoding="utf-8")
+            counts["n_accepted_record_figures"] = 1
         omitted = [item for item in omitted if item.role != "accepted_record"]
     if destructive_nca is not None:
         paths["destructive_nca"] = "analysis/destructive_nca.json"

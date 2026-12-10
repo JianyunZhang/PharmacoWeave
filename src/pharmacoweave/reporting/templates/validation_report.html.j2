@@ -43,6 +43,9 @@
   {% if counts.n_accepted_record_artifacts %}
   <p><a href="../analysis/accepted_record.json">Analysis record with input assumptions, estimates or predictions</a></p>
   {% endif %}
+  {% if counts.n_accepted_record_figures %}
+  <p><a href="../figures/accepted_record.svg">Model diagnostic or predicted time course</a></p>
+  {% endif %}
   {% if endpoint_comparison %}
   <p><a href="../analysis/endpoint_comparison.json">{{ endpoint_comparison.endpoint }}</a>
     · treatment minus control ({{ endpoint_comparison.design.unit }})

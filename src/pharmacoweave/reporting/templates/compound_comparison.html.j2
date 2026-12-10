@@ -22,6 +22,8 @@ Formulation {{ s.formulations|join(", ") or "unknown" }}<br>
 </td>{% endfor %}</tr>
 {% for domain in domains %}
 <tr><th>{{ domain|capitalize }}</th>{% for s in report.studies %}<td>
+{% if domain == "models" and s.domains.get("models") and s.sources.accepted_record_figure %}
+<a href="{{ s.sources.accepted_record_figure }}">Model figure</a><br>{% endif %}
 {% if domain == "activity" and s.sources.plate_curves and s.domains.activity|selectattr("source_role","equalto","plate_response")|list %}
 <a href="{{ s.sources.plate_curves }}">Plate curves</a><br>{% endif %}
 {% if domain in s.observed_coverage %}{% set c = s.observed_coverage[domain] %}

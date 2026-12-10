@@ -1,0 +1,355 @@
+{
+  "$defs": {
+    "PopulationDesign": {
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "assay_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Assay Id",
+          "type": "string"
+        },
+        "analyte_form": {
+          "enum": [
+            "parent",
+            "total"
+          ],
+          "title": "Analyte Form",
+          "type": "string"
+        },
+        "route": {
+          "enum": [
+            "iv_bolus",
+            "oral"
+          ],
+          "title": "Route",
+          "type": "string"
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Id"
+        },
+        "exclude_qc_flags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclude Qc Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "study_id",
+        "compound_id",
+        "assay_id",
+        "analyte_form",
+        "route"
+      ],
+      "title": "PopulationDesign",
+      "type": "object"
+    },
+    "PopulationPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "subject_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "observation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "dose_event_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Dose Event Id",
+          "type": "string"
+        },
+        "dose_mg": {
+          "title": "Dose Mg",
+          "type": "number"
+        },
+        "time_h": {
+          "title": "Time H",
+          "type": "number"
+        },
+        "observed_mg_l": {
+          "title": "Observed Mg L",
+          "type": "number"
+        },
+        "typical_mg_l": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Typical Mg L"
+        },
+        "conditional_mg_l": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conditional Mg L"
+        }
+      },
+      "required": [
+        "subject_id",
+        "observation_id",
+        "dose_event_id",
+        "dose_mg",
+        "time_h",
+        "observed_mg_l"
+      ],
+      "title": "PopulationPoint",
+      "type": "object"
+    },
+    "SourceFile": {
+      "additionalProperties": false,
+      "description": "Hash of one file that was read to build a study.",
+      "properties": {
+        "relative_path": {
+          "minLength": 1,
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relative_path",
+        "sha256",
+        "role"
+      ],
+      "title": "SourceFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_name": {
+      "const": "pharmacoweave-one-compartment-mixed-pk",
+      "default": "pharmacoweave-one-compartment-mixed-pk",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "design": {
+      "$ref": "#/$defs/PopulationDesign"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceFile"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "n_subjects": {
+      "title": "N Subjects",
+      "type": "integer"
+    },
+    "excluded_subjects": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Excluded Subjects",
+      "type": "object"
+    },
+    "excluded_observations": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Excluded Observations",
+      "type": "object"
+    },
+    "points": {
+      "items": {
+        "$ref": "#/$defs/PopulationPoint"
+      },
+      "title": "Points",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "estimated",
+        "warning",
+        "not_estimable"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "diagnostics": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Diagnostics",
+      "type": "array"
+    },
+    "volume_semantic": {
+      "enum": [
+        "V",
+        "V/F"
+      ],
+      "title": "Volume Semantic",
+      "type": "string"
+    },
+    "clearance_semantic": {
+      "enum": [
+        "CL",
+        "CL/F"
+      ],
+      "title": "Clearance Semantic",
+      "type": "string"
+    },
+    "kel_per_h": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Kel Per H"
+    },
+    "ka_per_h": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ka Per H"
+    },
+    "volume_l": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Volume L"
+    },
+    "clearance_l_h": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clearance L H"
+    },
+    "between_log_sd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Between Log Sd"
+    },
+    "residual_log_sd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Residual Log Sd"
+    },
+    "log_likelihood": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Log Likelihood"
+    },
+    "subject_log_offsets": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Subject Log Offsets",
+      "type": "object"
+    },
+    "evidence_grade": {
+      "const": "estimated",
+      "default": "estimated",
+      "title": "Evidence Grade",
+      "type": "string"
+    }
+  },
+  "required": [
+    "design",
+    "sources",
+    "n_subjects",
+    "excluded_subjects",
+    "excluded_observations",
+    "points",
+    "status",
+    "diagnostics",
+    "volume_semantic",
+    "clearance_semantic"
+  ],
+  "title": "PopulationFit",
+  "type": "object"
+}

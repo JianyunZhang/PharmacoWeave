@@ -241,7 +241,7 @@ def concentration_time_semilog_svg(
     return "\n".join(frame.parts)
 
 
-def goodness_of_fit_svg(points: list[PredictedPoint]) -> str:
+def goodness_of_fit_svg(points: list[PredictedPoint], *, title: str = "Observed vs predicted") -> str:
     """Observed versus predicted, with the identity line. Non-positive observations are omitted."""
 
     usable = _quantified(points)
@@ -258,7 +258,7 @@ def goodness_of_fit_svg(points: list[PredictedPoint]) -> str:
         y_max=limit,
         x_label="Observed (mg/L)",
         y_label="Predicted (mg/L)",
-        title="Observed vs predicted",
+        title=title,
     )
     x0, y0 = frame.x_of(0.0), frame.y_of(0.0)
     x1, y1 = frame.x_of(limit), frame.y_of(limit)

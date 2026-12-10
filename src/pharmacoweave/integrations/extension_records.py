@@ -10,12 +10,16 @@ from pharmacoweave.ingestion.gdsc import GdscSummary, repeatability
 from pharmacoweave.integrations.structural_outputs import DesmondDesign, StructuralReport
 from pharmacoweave.pd_models.endpoint_family import EndpointFamilyReport, compare_endpoint_family
 from pharmacoweave.pd_models.plate_response import PlateResponse
+from pharmacoweave.population_pk.mixed import PopulationFit, fit_population_pk
 
 
 def bind_extended_record(study: PharmacologyStudy, record: Any, plate: PlateResponse | None = None) -> None:
     """Check identity before creating an output directory. Legacy accepted-record kinds retain their own contract."""
     ids = {c.compound_id for c in study.compounds}
-    if isinstance(record, EndpointFamilyReport):
+    if isinstance(record, PopulationFit):
+        if record != fit_population_pk(study, record.design):
+            raise AnalysisError("Population fit differs from the source study and design.")
+    elif isinstance(record, EndpointFamilyReport):
         if record != compare_endpoint_family(study, record.design):
             raise AnalysisError("Endpoint family report differs from the source study and assignments.")
     elif isinstance(record, StructuralReport):
@@ -118,6 +122,14 @@ def compound_rows(payload: Any) -> dict[str, list[tuple[str, dict[str, Any]]]]:
                 entry["trace"]["protocol_ref"] = report.design.protocol_ref
                 entry["trace"]["source_ref"] = report.design.source_ref
                 entry["trace"]["software_version"] = report.design.software_version
+    elif name == "pharmacoweave-one-compartment-mixed-pk":
+        fit = PopulationFit.model_validate(payload)
+        trace = fit.model_dump(mode="json", exclude={"points", "sources"})
+        for label, estimate, unit in [
+            (fit.volume_semantic, fit.volume_l, "L"),
+            (fit.clearance_semantic, fit.clearance_l_h, "L/h"),
+        ]:
+            add(fit.design.compound_id, "models", f"Population typical {label}", estimate, unit, fit.status, trace)
     elif name == "pharmacoweave-endpoint-family":
         family = EndpointFamilyReport.model_validate(payload)
         for key, c in family.contrasts.items():

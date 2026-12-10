@@ -242,10 +242,12 @@ def main(argv: list[str] | None = None) -> int:
     comparison.add_argument("--run-id")
     family = commands.add_parser("compare-endpoint-family",
                                  help="Compare prespecified endpoints by subject, matched pair or cage")
-    family.add_argument("study_dir", type=Path)
-    family.add_argument("--design", required=True, type=Path)
-    family.add_argument("--bundle", type=Path)
-    family.add_argument("--run-id")
+    population = commands.add_parser("population-pk", help="Fit a one-compartment population PK random-intercept model")
+    for command in (family, population):
+        command.add_argument("study_dir", type=Path)
+        command.add_argument("--design", required=True, type=Path)
+        command.add_argument("--bundle", type=Path)
+        command.add_argument("--run-id")
     plate = commands.add_parser("fit-plate", help="Estimate relative IC50/EC50 from mapped plate readings")
     plate.add_argument("--protocol", required=True, type=Path)
     plate.add_argument("--layout", required=True, type=Path)
@@ -394,7 +396,7 @@ def main(argv: list[str] | None = None) -> int:
             return _capabilities()
         if args.command == "assess-endpoints":
             return _assess_endpoints(args)
-        if args.command in {"compare-endpoint-family", "fit-gdsc", "import-structure"}:
+        if args.command in {"compare-endpoint-family", "population-pk", "fit-gdsc", "import-structure"}:
             return _roadmap_extension(args)
         if args.command in {"compare-endpoint", "fit-plate", "compare-compounds", "audit-qikprop"}:
             return _experimental(args)
@@ -409,18 +411,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "export-schemas":
             return _export_schemas(args.directory)
     except (PharmacoWeaveError, OSError, ValidationError) as exc:
-        if args.command in {
-            "assess-endpoints",
-            "mcp",
-            "compare-endpoint",
-            "fit-plate",
-            "compare-compounds",
-            "audit-qikprop",
-            "compare-endpoint-family",
-            "fit-gdsc",
-            "import-structure",
-            "accepted-record",
-        }:
+        if args.command in {"assess-endpoints", "mcp", "compare-endpoint", "fit-plate", "compare-compounds",
+                            "audit-qikprop", "compare-endpoint-family", "population-pk", "fit-gdsc", "import-structure",
+                            "accepted-record"}:
             print(json.dumps({"error": type(exc).__name__, "message": str(exc)}), file=sys.stderr)
         elif isinstance(exc, PharmacoWeaveError):
             print(exc)
@@ -1213,14 +1206,18 @@ def _roadmap_extension(args: argparse.Namespace) -> int:
     from pharmacoweave.ingestion.gdsc import GdscDesign, fit_gdsc
     from pharmacoweave.integrations.structural_outputs import STRUCTURAL_DESIGN, import_structural_output
     from pharmacoweave.pd_models.endpoint_family import EndpointFamilyDesign, compare_endpoint_family
+    from pharmacoweave.population_pk.mixed import PopulationDesign, fit_population_pk
 
     if args.run_id and not args.bundle:
         raise IngestError("--run-id requires --bundle.")
     raw = args.design.read_bytes()
     response: BaseModel
-    if args.command == "compare-endpoint-family":
+    if args.command in {"population-pk", "compare-endpoint-family"}:
         study = PharmacologyStudy.from_files(args.study_dir)
-        response = compare_endpoint_family(study, EndpointFamilyDesign.model_validate_json(raw))
+        if args.command == "population-pk":
+            response = fit_population_pk(study, PopulationDesign.model_validate_json(raw))
+        else:
+            response = compare_endpoint_family(study, EndpointFamilyDesign.model_validate_json(raw))
         if args.bundle:
             study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, accepted_record=response)
     else:

@@ -1,0 +1,64 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "compound_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Compound Id",
+      "type": "string"
+    },
+    "assay_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Assay Id",
+      "type": "string"
+    },
+    "analyte_form": {
+      "enum": [
+        "parent",
+        "total"
+      ],
+      "title": "Analyte Form",
+      "type": "string"
+    },
+    "route": {
+      "enum": [
+        "iv_bolus",
+        "oral"
+      ],
+      "title": "Route",
+      "type": "string"
+    },
+    "group_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Group Id"
+    },
+    "exclude_qc_flags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Exclude Qc Flags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "study_id",
+    "compound_id",
+    "assay_id",
+    "analyte_form",
+    "route"
+  ],
+  "title": "PopulationDesign",
+  "type": "object"
+}

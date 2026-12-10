@@ -35,6 +35,7 @@ from pharmacoweave.pk_models.fit_three_compartment import ThreeCompartmentRecove
 from pharmacoweave.pk_nca.config import NcaConfig
 from pharmacoweave.pk_nca.destructive import DestructiveNcaConfig, DestructiveNcaResult
 from pharmacoweave.pk_nca.urine import UrineNcaConfig
+from pharmacoweave.population_pk.mixed import PopulationDesign, PopulationFit
 from pharmacoweave.population_pk.results import PopulationResultTable
 from pharmacoweave.population_pk.two_stage import LogParameterSummary
 from pharmacoweave.qsp.concentration_turnover import ConcentrationTurnoverSimulation
@@ -49,6 +50,8 @@ CONTRACTS: dict[str, type[BaseModel]] = {
     "fep_import.schema.json": FepDesign,
     "glide_import.schema.json": GlideDesign,
     "desmond_import.schema.json": DesmondDesign,
+    "population_pk_design.schema.json": PopulationDesign,
+    "population_pk_fit.schema.json": PopulationFit,
     "endpoint_family_design.schema.json": EndpointFamilyDesign,
     "endpoint_family.schema.json": EndpointFamilyReport,
     "structural_outputs.schema.json": StructuralReport,
