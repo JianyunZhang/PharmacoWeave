@@ -1,0 +1,16 @@
+{
+  "format": "desmond_pl_rmsd",
+  "expected_sha256": "af9c3578be3dd15a8b36e43609d708d3ce9ded8573fbbef50e87936ce09ade55",
+  "study_id": "PUBLIC-MD-ATP",
+  "target_ref": "AbANT/ATP published RMSD trace",
+  "protocol_ref": "AbANT/ATP/analysis/SID/PL_RMSD.dat",
+  "source_ref": "https://github.com/Menzisk/ANT-MDS-Database/tree/03a64596e99d7176e8feb177703c4b9231901138/AbANT/ATP",
+  "software_version": null,
+  "identities": {
+    "ATP": "ATP"
+  },
+  "ligand": "ATP",
+  "frame_zero_ps": 0,
+  "frame_interval_ps": 1000,
+  "clock_source": "desmond_md_job_AbANT_ATP-out.cfg trajectory.first=0 ps, interval=1000 ps, last_time=1000000 ps; 1001 sequential output frames"
+}

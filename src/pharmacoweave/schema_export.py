@@ -20,6 +20,7 @@ from pharmacoweave.ingestion.gdsc import GdscDesign, GdscResult
 from pharmacoweave.ingestion.mapping import IngestMappingConfig
 from pharmacoweave.integrations.compound_comparison import CompoundComparison
 from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
+from pharmacoweave.integrations.structural_outputs import DesmondDesign, FepDesign, GlideDesign, StructuralReport
 from pharmacoweave.pbpk.physiology_table import PhysiologyTableCheck
 from pharmacoweave.pbpk.steady_state import SteadyStatePbpk
 from pharmacoweave.pd_models.controlled_endpoint import EndpointComparison, EndpointDesign
@@ -45,8 +46,12 @@ from pharmacoweave.simulation.schedule import ScheduleExposureResult
 from pharmacoweave.toxicology.records import ToxEndpointSet
 
 CONTRACTS: dict[str, type[BaseModel]] = {
+    "fep_import.schema.json": FepDesign,
+    "glide_import.schema.json": GlideDesign,
+    "desmond_import.schema.json": DesmondDesign,
     "endpoint_family_design.schema.json": EndpointFamilyDesign,
     "endpoint_family.schema.json": EndpointFamilyReport,
+    "structural_outputs.schema.json": StructuralReport,
     "gdsc_design.schema.json": GdscDesign,
     "gdsc_result.schema.json": GdscResult,
     "endpoint_design.schema.json": EndpointDesign,

@@ -170,6 +170,9 @@ def _study_views(root: Path, selected: set[str]) -> list[CompoundStudyView]:
         conditions: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
         for domain, extra in additional.get(cid, []):
             domains.setdefault(domain, []).append(extra)
+            if domain == "structure":
+                _add_context(conditions,domain,target=extra["trace"]["target_ref"],protocol=extra["trace"]["protocol_ref"],
+                             software_version=extra["trace"]["software_version"])
         sampling: dict[tuple[str, str], set[float]] = defaultdict(set)
         observed: dict[str, list[Row]] = defaultdict(list)
         raw_pk = []
@@ -397,4 +400,6 @@ def render_compound_comparison(comparison: CompoundComparison) -> str:
         loader=PackageLoader("pharmacoweave.reporting", "templates"), autoescape=select_autoescape(default=True)
     )
     domains = ["activity", "exposure", "effect", "toxicity", "ADME"]
+    if any(s.domains.get("structure") for s in comparison.studies):
+        domains.append("structure")
     return env.get_template("compound_comparison.html.j2").render(report=comparison, domains=domains)

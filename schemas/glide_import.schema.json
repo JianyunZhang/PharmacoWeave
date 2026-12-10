@@ -1,0 +1,74 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "target_ref": {
+      "minLength": 1,
+      "title": "Target Ref",
+      "type": "string"
+    },
+    "protocol_ref": {
+      "minLength": 1,
+      "title": "Protocol Ref",
+      "type": "string"
+    },
+    "source_ref": {
+      "minLength": 1,
+      "title": "Source Ref",
+      "type": "string"
+    },
+    "software_version": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Software Version"
+    },
+    "identities": {
+      "additionalProperties": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "title": "Identities",
+      "type": "object"
+    },
+    "expected_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Expected Sha256"
+    },
+    "format": {
+      "const": "glide_pose_sdf",
+      "title": "Format",
+      "type": "string"
+    }
+  },
+  "required": [
+    "study_id",
+    "target_ref",
+    "protocol_ref",
+    "source_ref",
+    "software_version",
+    "identities",
+    "format"
+  ],
+  "title": "GlideDesign",
+  "type": "object"
+}

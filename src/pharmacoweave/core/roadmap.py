@@ -69,7 +69,7 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "integrations",
         "P0",
         "available",
-        "Compound-level PD/toxicity assessment, TheraWeave compound-review 0.1 import, optional read-only stdio MCP, "
+        "Compound PD/toxicity, FEP+/Glide/Desmond import, TheraWeave review and read-only study/comparison MCP, "
         "evidence guards, PharmacologyEvidence export, prediction audit, and multi-scale Ephys/Omics "
         "time alignment with clock sync checks. A caller-supplied executable starts only with a file, "
         "version, and license text; nlmixr2 and PK-Sim stay unlaunched.",

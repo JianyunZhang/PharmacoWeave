@@ -1,0 +1,687 @@
+{
+  "$defs": {
+    "DesmondDesign": {
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "target_ref": {
+          "minLength": 1,
+          "title": "Target Ref",
+          "type": "string"
+        },
+        "protocol_ref": {
+          "minLength": 1,
+          "title": "Protocol Ref",
+          "type": "string"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "software_version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Software Version"
+        },
+        "identities": {
+          "additionalProperties": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "title": "Identities",
+          "type": "object"
+        },
+        "expected_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Sha256"
+        },
+        "format": {
+          "const": "desmond_pl_rmsd",
+          "title": "Format",
+          "type": "string"
+        },
+        "ligand": {
+          "minLength": 1,
+          "title": "Ligand",
+          "type": "string"
+        },
+        "frame_zero_ps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Zero Ps"
+        },
+        "frame_interval_ps": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frame Interval Ps"
+        },
+        "clock_source": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clock Source"
+        }
+      },
+      "required": [
+        "study_id",
+        "target_ref",
+        "protocol_ref",
+        "source_ref",
+        "software_version",
+        "identities",
+        "format",
+        "ligand"
+      ],
+      "title": "DesmondDesign",
+      "type": "object"
+    },
+    "ErrorSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "title": "N",
+          "type": "integer"
+        },
+        "mean_error_kcal_mol": {
+          "title": "Mean Error Kcal Mol",
+          "type": "number"
+        },
+        "mae_kcal_mol": {
+          "title": "Mae Kcal Mol",
+          "type": "number"
+        },
+        "rmse_kcal_mol": {
+          "title": "Rmse Kcal Mol",
+          "type": "number"
+        }
+      },
+      "required": [
+        "n",
+        "mean_error_kcal_mol",
+        "mae_kcal_mol",
+        "rmse_kcal_mol"
+      ],
+      "title": "ErrorSummary",
+      "type": "object"
+    },
+    "FepDesign": {
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "target_ref": {
+          "minLength": 1,
+          "title": "Target Ref",
+          "type": "string"
+        },
+        "protocol_ref": {
+          "minLength": 1,
+          "title": "Protocol Ref",
+          "type": "string"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "software_version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Software Version"
+        },
+        "identities": {
+          "additionalProperties": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "title": "Identities",
+          "type": "object"
+        },
+        "expected_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Sha256"
+        },
+        "format": {
+          "const": "fep_plus_21_4",
+          "title": "Format",
+          "type": "string"
+        },
+        "expected_ligand_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Ligand Sha256"
+        }
+      },
+      "required": [
+        "study_id",
+        "target_ref",
+        "protocol_ref",
+        "source_ref",
+        "software_version",
+        "identities",
+        "format"
+      ],
+      "title": "FepDesign",
+      "type": "object"
+    },
+    "FepEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "csv_record": {
+          "title": "Csv Record",
+          "type": "integer"
+        },
+        "from_ligand": {
+          "title": "From Ligand",
+          "type": "string"
+        },
+        "to_ligand": {
+          "title": "To Ligand",
+          "type": "string"
+        },
+        "experimental_ddg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Experimental Ddg"
+        },
+        "bennett_ddg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bennett Ddg"
+        },
+        "bennett_se": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bennett Se"
+        },
+        "cycle_corrected_ddg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cycle Corrected Ddg"
+        },
+        "cycle_corrected_se": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cycle Corrected Se"
+        },
+        "unit": {
+          "const": "kcal/mol",
+          "default": "kcal/mol",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "csv_record",
+        "from_ligand",
+        "to_ligand",
+        "experimental_ddg",
+        "bennett_ddg",
+        "bennett_se",
+        "cycle_corrected_ddg",
+        "cycle_corrected_se"
+      ],
+      "title": "FepEdge",
+      "type": "object"
+    },
+    "FepLigand": {
+      "additionalProperties": false,
+      "properties": {
+        "csv_record": {
+          "title": "Csv Record",
+          "type": "integer"
+        },
+        "ligand": {
+          "title": "Ligand",
+          "type": "string"
+        },
+        "experimental_dg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Experimental Dg"
+        },
+        "mean_aligned_predicted_dg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mean Aligned Predicted Dg"
+        },
+        "predicted_se": {
+          "anyOf": [
+            {
+              "ge": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Predicted Se"
+        },
+        "unit": {
+          "const": "kcal/mol",
+          "default": "kcal/mol",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "csv_record",
+        "ligand",
+        "experimental_dg",
+        "mean_aligned_predicted_dg",
+        "predicted_se"
+      ],
+      "title": "FepLigand",
+      "type": "object"
+    },
+    "GlideDesign": {
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "target_ref": {
+          "minLength": 1,
+          "title": "Target Ref",
+          "type": "string"
+        },
+        "protocol_ref": {
+          "minLength": 1,
+          "title": "Protocol Ref",
+          "type": "string"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "software_version": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Software Version"
+        },
+        "identities": {
+          "additionalProperties": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "title": "Identities",
+          "type": "object"
+        },
+        "expected_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Sha256"
+        },
+        "format": {
+          "const": "glide_pose_sdf",
+          "title": "Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "study_id",
+        "target_ref",
+        "protocol_ref",
+        "source_ref",
+        "software_version",
+        "identities",
+        "format"
+      ],
+      "title": "GlideDesign",
+      "type": "object"
+    },
+    "GlidePose": {
+      "additionalProperties": false,
+      "properties": {
+        "sdf_record": {
+          "title": "Sdf Record",
+          "type": "integer"
+        },
+        "ligand": {
+          "title": "Ligand",
+          "type": "string"
+        },
+        "record_sha256": {
+          "title": "Record Sha256",
+          "type": "string"
+        },
+        "molblock": {
+          "title": "Molblock",
+          "type": "string"
+        },
+        "docking_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Docking Score"
+        },
+        "glide_gscore": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Glide Gscore"
+        }
+      },
+      "required": [
+        "sdf_record",
+        "ligand",
+        "record_sha256",
+        "molblock",
+        "docking_score",
+        "glide_gscore"
+      ],
+      "title": "GlidePose",
+      "type": "object"
+    },
+    "RmsdFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "source_line": {
+          "title": "Source Line",
+          "type": "integer"
+        },
+        "frame": {
+          "title": "Frame",
+          "type": "integer"
+        },
+        "time_ps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Ps"
+        },
+        "rmsd_angstrom": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Rmsd Angstrom",
+          "type": "object"
+        }
+      },
+      "required": [
+        "source_line",
+        "frame",
+        "time_ps",
+        "rmsd_angstrom"
+      ],
+      "title": "RmsdFrame",
+      "type": "object"
+    },
+    "SourceFile": {
+      "additionalProperties": false,
+      "description": "Hash of one file that was read to build a study.",
+      "properties": {
+        "relative_path": {
+          "minLength": 1,
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relative_path",
+        "sha256",
+        "role"
+      ],
+      "title": "SourceFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_name": {
+      "const": "pharmacoweave-structural-outputs",
+      "default": "pharmacoweave-structural-outputs",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "design": {
+      "discriminator": {
+        "mapping": {
+          "desmond_pl_rmsd": "#/$defs/DesmondDesign",
+          "fep_plus_21_4": "#/$defs/FepDesign",
+          "glide_pose_sdf": "#/$defs/GlideDesign"
+        },
+        "propertyName": "format"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FepDesign"
+        },
+        {
+          "$ref": "#/$defs/GlideDesign"
+        },
+        {
+          "$ref": "#/$defs/DesmondDesign"
+        }
+      ],
+      "title": "Design"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceFile"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/FepEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "ligands": {
+      "items": {
+        "$ref": "#/$defs/FepLigand"
+      },
+      "title": "Ligands",
+      "type": "array"
+    },
+    "poses": {
+      "items": {
+        "$ref": "#/$defs/GlidePose"
+      },
+      "title": "Poses",
+      "type": "array"
+    },
+    "frames": {
+      "items": {
+        "$ref": "#/$defs/RmsdFrame"
+      },
+      "title": "Frames",
+      "type": "array"
+    },
+    "unmapped_export_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unmapped Export Ids",
+      "type": "array"
+    },
+    "errors_by_method": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ErrorSummary"
+      },
+      "title": "Errors By Method",
+      "type": "object"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "design",
+    "sources",
+    "unmapped_export_ids",
+    "limitations"
+  ],
+  "title": "StructuralReport",
+  "type": "object"
+}

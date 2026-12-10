@@ -7,6 +7,7 @@ from pharmacoweave.core.study import PharmacologyStudy
 from pharmacoweave.diagnostics.qikprop import QikPropAudit
 from pharmacoweave.errors import AnalysisError
 from pharmacoweave.ingestion.gdsc import GdscSummary, repeatability
+from pharmacoweave.integrations.structural_outputs import DesmondDesign, StructuralReport
 from pharmacoweave.pd_models.endpoint_family import EndpointFamilyReport, compare_endpoint_family
 from pharmacoweave.pd_models.plate_response import PlateResponse
 
@@ -17,6 +18,14 @@ def bind_extended_record(study: PharmacologyStudy, record: Any, plate: PlateResp
     if isinstance(record, EndpointFamilyReport):
         if record != compare_endpoint_family(study, record.design):
             raise AnalysisError("Endpoint family report differs from the source study and assignments.")
+    elif isinstance(record, StructuralReport):
+        labels = {p.ligand for p in record.poses} | {n.ligand for n in record.ligands}
+        labels.update(i for e in record.edges for i in (e.from_ligand, e.to_ligand))
+        if isinstance(record.design, DesmondDesign):
+            labels.add(record.design.ligand)
+        mapped = {record.design.identities[k] for k in labels if k in record.design.identities}
+        if record.design.study_id != study.metadata.study_id or not mapped or not mapped <= ids:
+            raise AnalysisError("Structural results need explicit, registered identities in this bundle study.")
     elif isinstance(record, QikPropAudit):
         materials = {p.material.compound_id for p in record.properties if p.material is not None}
         observed = {m.record.compound_id for m in record.design.measurements}
@@ -50,7 +59,66 @@ def compound_rows(payload: Any) -> dict[str, list[tuple[str, dict[str, Any]]]]:
             )
         )
 
-    if name == "pharmacoweave-endpoint-family":
+    if name == "pharmacoweave-structural-outputs":
+        report = StructuralReport.model_validate(payload)
+        mapping = report.design.identities
+        for e in report.edges:
+            direction = f"{e.from_ligand} → {e.to_ligand}"
+            for cid in {mapping[label] for label in (e.from_ligand, e.to_ligand) if label in mapping}:
+                add(
+                    cid,
+                    "structure",
+                    f"FEP+ CCC ΔΔG ({direction})",
+                    e.cycle_corrected_ddg,
+                    "kcal/mol",
+                    "predicted",
+                    e.model_dump(mode="json"),
+                )
+        for n in report.ligands:
+            if n.ligand in mapping:
+                add(
+                    mapping[n.ligand],
+                    "structure",
+                    f"FEP+ mean-aligned ΔG ({n.ligand})",
+                    n.mean_aligned_predicted_dg,
+                    "kcal/mol",
+                    "predicted",
+                    n.model_dump(mode="json"),
+                )
+        for p in report.poses:
+            if p.ligand in mapping:
+                add(
+                    mapping[p.ligand],
+                    "structure",
+                    f"Glide pose {p.sdf_record}",
+                    p.docking_score,
+                    "Glide score",
+                    "predicted",
+                    p.model_dump(mode="json", exclude={"molblock"}),
+                )
+        if isinstance(report.design, DesmondDesign) and report.design.ligand in mapping and report.frames:
+            frame = report.frames[-1]
+            for field, value in frame.rmsd_angstrom.items():
+                add(
+                    mapping[report.design.ligand],
+                    "structure",
+                    f"Desmond {field} at frame {frame.frame}",
+                    value,
+                    "Å",
+                    "predicted",
+                    dict(
+                        first_frame=report.frames[0].frame,
+                        n_frames=len(report.frames),
+                        last_frame=frame.model_dump(mode="json"),
+                    ),
+                )
+        for entries in rows.values():
+            for _, entry in entries:
+                entry["trace"]["target_ref"] = report.design.target_ref
+                entry["trace"]["protocol_ref"] = report.design.protocol_ref
+                entry["trace"]["source_ref"] = report.design.source_ref
+                entry["trace"]["software_version"] = report.design.software_version
+    elif name == "pharmacoweave-endpoint-family":
         family = EndpointFamilyReport.model_validate(payload)
         for key, c in family.contrasts.items():
             endpoint = family.design.endpoints[key]

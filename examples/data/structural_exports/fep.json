@@ -1,0 +1,28 @@
+{
+  "format": "fep_plus_21_4",
+  "expected_sha256": "e3e96258c0b03fa7ee6566601eae57551ad58982d77ccbad0c543e292cb2a830",
+  "expected_ligand_sha256": "2fdb8a065c282411c5f306d9c6409ca5ecb9f61129dcc06e2c3f64dc2dced8a3",
+  "study_id": "CDK2-FEP-21-4",
+  "target_ref": "CDK2 in the published JACS congeneric series",
+  "protocol_ref": "Schrödinger 21_4_results/jacs_set, directed perturbation graph and corrected ligand table",
+  "source_ref": "https://github.com/schrodinger/public_binding_free_energy_benchmark/tree/a65d86b782a678c75388566ce00446e45283ee63/21_4_results",
+  "software_version": "FEP+ 2021-4",
+  "identities": {
+    "17": "CDK2.17",
+    "20": "CDK2.20",
+    "21": "CDK2.21",
+    "22": "CDK2.22",
+    "26": "CDK2.26",
+    "28": "CDK2.28",
+    "29": "CDK2.29",
+    "30": "CDK2.30",
+    "31": "CDK2.31",
+    "32": "CDK2.32",
+    "1h1r": "CDK2.1h1r",
+    "1h1s": "CDK2.1h1s",
+    "1oiy": "CDK2.1oiy",
+    "1oiu": "CDK2.1oiu",
+    "1oi9": "CDK2.1oi9",
+    "1h1q": "CDK2.1h1q"
+  }
+}

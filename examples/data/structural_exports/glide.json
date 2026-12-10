@@ -1,0 +1,18 @@
+{
+  "format": "glide_pose_sdf",
+  "expected_sha256": "92cf592a209f304f2a4979c56be3afe2f4959b5c434cda69e94115db7e9abedb",
+  "study_id": "PAHP-GLIDE",
+  "target_ref": "PahP receptor in the published PAH panel",
+  "protocol_ref": "tools/glide/outputs/glide_dock.in and glide_dock.log",
+  "source_ref": "https://github.com/Raminyazdani/igem-saarland-2026-docking-comparison/tree/2b5050184726885839b9d01e596e1164815a4fd0/tools/glide/outputs",
+  "software_version": "Glide 2026-1 build 136",
+  "identities": {
+    "anthracene": "PAHP.anthracene",
+    "benzo_a_pyrene": "PAHP.benzo_a_pyrene",
+    "fluoranthene": "PAHP.fluoranthene",
+    "glucose_NEGCTRL": "PAHP.glucose_NEGCTRL",
+    "naphthalene": "PAHP.naphthalene",
+    "phenanthrene": "PAHP.phenanthrene",
+    "pyrene": "PAHP.pyrene"
+  }
+}
