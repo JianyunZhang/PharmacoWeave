@@ -4,6 +4,43 @@
 
 ## 已自动执行的检查
 
+### 实验药理扩展、结构文件与机制模型
+
+2026-12-10，本轮工作区在 Windows Python 3.12.9（指定 Conda 解释器派生）与 Python 3.11.16 各通过 **343 项测试**，均为零失败、零跳过。Ruff 通过，mypy 检查 101 个源文件通过。从全新环境安装带可选 MCP 依赖的 wheel 后重新执行分析。核对了包内的 49 份 Schema 以及 103 个 Python 源文件与报告模板。wheel 的 SHA-256 为 `c14eea165f63c24285249120b03d606b0afe3b3d6984c61bc27e7333bad4efd7`，对应本地工作区构建。
+
+| 独立检查 | 实际结果 |
+|---|---|
+| 终点族 | 合成匹配设计的 TG 纳入 8 对，TC 因缺一个成员纳入 7 对。整笼设计的 TG 纳入处理与对照各 4 笼，TC 纳入处理 4 笼、对照 3 笼。独立的成对 t 检验和对笼均值的 Welch 检验复核同时区间，无法估计的终点仍占家族分母。[对照设计回归](../tests/regression/test_endpoint_family.py) |
+| 真实孔板 | 公开 GDSC 的 13 块板、6 个制板日期、4 个药物。用另一份脚本从原始 CSV 重算 Z′、各浓度的中位数及所有 9 个可估 IC50。独立优化器所得效力与生产实现的最大相对差为 `1.14e-5` 以内。其余 15 个组合随结果报告具体原因。[来源与结果](../examples/data/gdsc_a375/README.md) · [独立复算](../examples/data/gdsc_a375/check_repeatability.py) |
+| 真实结构导出 | CDK2 的 25 条有向 FEP+ 边，Bennett 与循环闭合校正的 RMSE 分别为 1.17481 和 1.16404 kcal/mol。16 个配体经实验均值锚定后的 RMSE 为 0.89803 kcal/mol。Glide SDF 的 7 个配体、32 个姿势与同一运行的原生 CSV 对照，最大差 0.0004571，符合 CSV 的三位小数精度。Desmond 原表的 1,001 帧 × 6 个 RMSD 列与 NumPy 的独立读取逐值相等，时钟来自已保存的原始运行配置。[原始记录与列定义](../examples/data/structural_exports/README.md) |
+| 群体 PK | 合成静脉一室模型以平衡设计的闭式结果及 statsmodels MixedLM 的 ML 拟合复核。真实口服数据使用独立的稠密协方差、Cholesky 分解和 Nelder–Mead 优化器，从原始宽表重算。典型 V/F、CL/F、速率、两项标准差和边际对数似然与生产实现的最大相对差为 `7.29e-8` 以内。从 144 个位置选入 121 个定量值，保留 11 个 BLQ、12 个缺测。[独立脚本](../examples/data/mechanistic_models/check_population_reference.py) |
+| 动态 PBPK、QSP | 六个血液／组织药量状态加累计消除量的矩阵指数与独立 ODE 数值解的最大绝对差为 `2.63e-13` mg，10 mg 输入的最大质量守恒误差为 `1.07e-14` mg。五池骨髓反馈模型在 9 个输出时点与独立 RK4 的最大绝对差为 `8.74e-10`，单位为 10⁹/L。本例输出网格上的最低循环值出现在 96 h。两例均使用明示的合成参数。[固定参照生成器](../tests/regression/build_mechanistic_reference.py) · [回归用例](../tests/regression/test_mechanistic_models.py) |
+| 归档与只读查询 | 实际安装包产出 13 个结果包，299/299 个登记文件通过 SHA-256 校验，包核验无警告。结构、孔板及模型比较页分别核对 21、44、15 个本地来源链接。实际 stdio 客户端验证摘要绑定、分页、查询及超出选中研究／运行范围时的拒绝。真实 REDOX 导入含 338 个结构行，符合严格同批通透性条件的配对数为 0。[只读集成检查](../tests/integration/test_gdsc_and_comparison_mcp.py) |
+
+本机验收根目录为 `results/roadmap-extension-20261210/acceptance/`。`verification.json` 汇总各包摘要、独立数值、比较页链接和安装版 MCP 结果。 `gdsc-comparison.html`、`structure-comparison.html` 和 `models-comparison.html` 可直接查看。未取得的真实同批通透性台账、动物组织时间序列、纵向血细胞数据及商业运行环境列在路线图中。[第二轮实施复核](experimental-pharmacology-and-schrodinger-roadmap.md#第二轮实施与验收)
+
+### 实验药理路线图的本地验收
+
+2026-12-10，以 `281f7ab` 为基线的本地工作区在 Windows Python 3.12.9（指定 Conda 环境派生）和 Python 3.11.16 各通过 **331 项测试**，均包含可选 stdio MCP 用例。Ruff 通过，mypy 检查 92 个源文件通过。新建环境独立安装 wheel 后，从安装目录运行四个新 CLI，核对包内 35 份 Schema 与仓库契约一致。该 wheel 的 SHA-256 为 `01cf4bc141184d8728d83d23ce0e3112b520e4ac0c35f866a3ad4b9729e8baca`。本记录对应本地工作区构建，包版本沿用 `0.2.10`。
+
+| 检查 | 结果 |
+|---|---|
+| 公开动物研究 | 从已核对 SHA-256 的图 8 源 ZIP 重建图 8I 的 16 个数据单元。指定 Conda 环境的 SciPy 1.15.3 独立计算 Welch 区间，安装版 CLI 使用 SciPy 1.18.1，两端区间端点的最大绝对差为 `1.36e-10` mg/g。归档含逐动物决定和原始数据位置。[数据、假设与命令](../examples/data/mk8245_liver_tg/README.md) |
+| 合成孔板 | 两次独立实验、每次九个浓度、每浓度两个技术孔。四参数曲线分别恢复 3 和 12 µM，几何均值 6 µM，板级 Z′ 均为 0.9867。回归另覆盖增加技术重复、重复孔地址、阴阳性对照失去分离、范围截断和丢失读数。[回归用例](../tests/regression/test_plate_response.py) |
+| 合成跨研究视图 | 安装版使用两份含显式候选 ID 的合成结果包，按药物展开原始记录、逐个体 AUC 和板曲线。本次 HTML 的 19 个文件链接均可解析。动物药效、合成孔板、合成口服 PK 结果包分别核验 23/23、23/23、24/24 个登记文件，均无警告。[集成检查](../tests/integration/test_compound_comparison.py) |
+| 真实导出格式 | REDOX 的 `benzo_prince/qikprop.csv` 含 338 个结构行，读得 338 个 QPPCaco、338 个 QPlogPo/w。示例映射明确指定两个唯一导出身份，其余 336 行保留 `unmapped_export_identity`。两个已映射身份均无同批实测通透性。原始 CSV 未记录软件版本。[固定版本原始文件](https://github.com/sohahassoun/REDOX/blob/ac1ea23a80d185c706bbc7843e1645d8ed65bd17/datasets/benzo_prince/qikprop.csv) · [研究数据和计算方法](https://pmc.ncbi.nlm.nih.gov/articles/PMC12980426/) |
+| 预测偏差 | 独立合成样例中，1000 nm/s 的预测与 0.5 µm/s 的相容测量相差 `5e-5` cm/s，倍数误差为 2。预测 logP −0.6 与实测 −1.1 的有符号差为 +0.5。条件不相容、批次未知及重复结构身份都有明确处理。[审计用例](../tests/regression/test_qikprop.py) |
+
+公开导出的 SHA-256 为 `0c0b225f854d5682af05033bbbcb66b6b3e67a67e956a75b252619e1e98fae93`。以下命令重放格式验收。真实读板仪的精度、QikProp 预测对具体实验体系的准确度及商业引擎运行仍需对应数据和环境。
+
+```powershell
+curl.exe -fL https://raw.githubusercontent.com/sohahassoun/REDOX/ac1ea23a80d185c706bbc7843e1645d8ed65bd17/datasets/benzo_prince/qikprop.csv -o results/benzo_prince_qikprop.csv
+Get-FileHash results/benzo_prince_qikprop.csv
+pharmacoweave audit-qikprop results/benzo_prince_qikprop.csv --design examples/data/qikprop_audit/public_redox_design.json
+```
+
+本机的 `results/experimental-pharmacology-20261210/acceptance-final/validation.json` 记录 wheel、上游文件和三个结果包的摘要，同目录保留独立统计输出、原始命令结果及可浏览报告。复现研究与孔板的入口见路线图。[实施复核](experimental-pharmacology-and-schrodinger-roadmap.md#2026-12-10-实施复核)
+
 ### 2026-12-10 药效终点与跨项目交接
 
 在 Windows 上，以指定 Conda Python 3.12.9 建立隔离环境，安装锁定的开发依赖和 MCP SDK 1.26.0，全量测试 312 项通过。另一套 Python 3.11.16 核心环境通过 311 项，跳过需要可选 SDK 的 stdio 用例。Ruff 检查和 mypy 类型检查均通过。

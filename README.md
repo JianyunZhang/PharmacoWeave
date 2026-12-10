@@ -6,6 +6,10 @@
 
 当前工作区新增 `assess-endpoints`。选定本地受试药物后，可查询已有药效与毒理读数、实际剂量、有定量读数的受试者数和缺测情况，也可附带 TheraWeave 的化合物审查资料。终点报告可进入结果包，并可通过本地只读 MCP 查询。[设计评估](docs/project-evaluation.md) · [CLI、MCP 与合成交接示例](docs/interoperability.md)
 
+实验药理路线图的四个本地入口已可运行。`compare-endpoint` 估计处理相对对照的终点差值和 95% 区间，`fit-plate` 从孔读数估计各独立实验的效力，`compare-compounds` 并排查看多个结果包，`audit-qikprop` 导入 QikProp CSV 并核对相容实测值。真实小鼠肝甘油三酯案例和可运行命令见实施复核。[实施范围与示例](docs/experimental-pharmacology-and-schrodinger-roadmap.md#2026-12-10-实施复核)
+
+后续实现增加了按配对或整笼设计比较多个预设终点、读取 GDSC 原始孔板、离线接收 FEP+／Glide／Desmond 导出和跨研究只读 MCP。群体 PK 可直接拟合单剂量静脉或口服的一室混合模型。动态灌流 PBPK 和骨髓反馈模型可从显式输入生成带来源的预测曲线。[剩余需求的实施范围与复现命令](docs/experimental-pharmacology-and-schrodinger-roadmap.md#第二轮实施与验收)
+
 ## 安装
 
 ```bash

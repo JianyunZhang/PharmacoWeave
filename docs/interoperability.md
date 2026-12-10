@@ -1,6 +1,6 @@
 # 跨项目互操作
 
-当前工作区还支持跨研究的本地只读快照。`compare-compounds ... --output comparison.json` 导出已选择的受试物和结果包。`mcp --comparison comparison.json --expect-sha256 DIGEST` 固定该文件，`list_compounds` 分页列出可查询的研究／运行／本地受试物组合，`query_compound` 读取所选组合的药效、暴露、体外活性、毒理、ADME、结构或模型结果。查询返回快照和结果包摘要，并限制在选定快照范围内。现有单药 `--assessment` 接口仍可单独使用。[比较快照契约](../schemas/compound_comparison.schema.json)
+当前工作区还支持跨研究的本地只读快照。`compare-compounds ... --output comparison.json` 导出已选择的受试物和结果包。`mcp --comparison comparison.json --expect-sha256 DIGEST` 固定该文件，`list_compounds` 分页列出可查询的研究／运行／本地受试物组合，`query_compound` 读取所选组合的药效、暴露、体外活性、毒理、ADME、结构或模型结果。查询返回快照和结果包摘要，并限制在选定快照范围内。现有单药 `--assessment` 接口仍可单独使用。[命令和数据来源](experimental-pharmacology-and-schrodinger-roadmap.md#新增入口)
 
 药理研究可以独立运行。需要跨项目背景时，通过明确版本的文件与标识符关联。2026-12-10 的工作区已接入 TheraWeave 的化合物审查归档，已有证据交换文件仍按各自的契约读取。PharmacoWeave 生成的药理证据带 `derived_from`。
 
