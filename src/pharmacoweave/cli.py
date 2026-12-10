@@ -239,6 +239,13 @@ def main(argv: list[str] | None = None) -> int:
     comparison.add_argument("--design", required=True, type=Path)
     comparison.add_argument("--bundle", type=Path)
     comparison.add_argument("--run-id")
+    plate = commands.add_parser("fit-plate", help="Estimate relative IC50/EC50 from mapped plate readings")
+    plate.add_argument("--protocol", required=True, type=Path)
+    plate.add_argument("--layout", required=True, type=Path)
+    plate.add_argument("--readings", required=True, type=Path)
+    plate.add_argument("--study", type=Path, help="Registered study when exporting a result bundle")
+    plate.add_argument("--bundle", type=Path)
+    plate.add_argument("--run-id")
     mcp = commands.add_parser("mcp", help="Serve one selected endpoint assessment over read-only stdio")
     mcp.add_argument("--assessment", required=True, type=Path)
     mcp.add_argument("--expect-sha256", required=True, help="Expected SHA-256 of the assessment JSON file")
@@ -358,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
             return _capabilities()
         if args.command == "assess-endpoints":
             return _assess_endpoints(args)
-        if args.command == "compare-endpoint":
+        if args.command in {"compare-endpoint", "fit-plate"}:
             return _experimental(args)
         if args.command == "mcp":
             from pharmacoweave.mcp_server import serve_assessment
@@ -372,6 +379,7 @@ def main(argv: list[str] | None = None) -> int:
             "assess-endpoints",
             "mcp",
             "compare-endpoint",
+            "fit-plate",
         }:
             print(json.dumps({"error": type(exc).__name__, "message": str(exc)}), file=sys.stderr)
         elif isinstance(exc, PharmacoWeaveError):
@@ -1105,6 +1113,17 @@ def _experimental(args: argparse.Namespace) -> int:
             study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id,
                                 endpoint_comparison=comparison)
         print(json.dumps(comparison.model_dump(mode="json"), allow_nan=False))
+    elif args.command == "fit-plate":
+        from pharmacoweave.pd_models.plate_response import PlateProtocol, fit_plate_response, read_plate_assay
+
+        if bool(args.study) != bool(args.bundle):
+            raise IngestError("Supply --study and --bundle together for plate export.")
+        protocol = PlateProtocol.model_validate_json(args.protocol.read_bytes())
+        plate = fit_plate_response(read_plate_assay(protocol, args.layout, args.readings))
+        if args.bundle:
+            study = PharmacologyStudy.from_files(args.study)
+            study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, plate_response=plate)
+        print(json.dumps(plate.model_dump(mode="json"), allow_nan=False))
     return 0
 
 

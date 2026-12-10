@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from pharmacoweave.core.validation import ValidationReport
     from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
     from pharmacoweave.pd_models.controlled_endpoint import EndpointComparison
+    from pharmacoweave.pd_models.plate_response import PlateResponse
     from pharmacoweave.pk_nca.destructive import DestructiveNcaResult
 
 from pharmacoweave.core.entities import (
@@ -149,6 +150,7 @@ class PharmacologyStudy(Record):
         effect_compartment_fit: Any | None = None,
         endpoint_assessment: EndpointAssessment | None = None,
         endpoint_comparison: EndpointComparison | None = None,
+        plate_response: PlateResponse | None = None,
     ) -> ResultBundleManifest:
         """Write a research-use result bundle. Fails when validation has errors."""
 
@@ -175,6 +177,7 @@ class PharmacologyStudy(Record):
             effect_compartment_fit=effect_compartment_fit,
             endpoint_assessment=endpoint_assessment,
             endpoint_comparison=endpoint_comparison,
+            plate_response=plate_response,
         )
 
     def run_nca(self, config: str | Path | Any) -> list[NcaParameterSet]:

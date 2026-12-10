@@ -20,8 +20,9 @@
   <div class="banner">
     <strong>Research use only.</strong>
     This is a research-use report for run <code>{{ run_id }}</code>.
-    {% if nca_rows or destructive_nca or fit_rows or emax_rows or ivive_rows or audit_summary_rows or simulation_rows or endpoint_comparison %}
+    {% if nca_rows or destructive_nca or fit_rows or emax_rows or ivive_rows or audit_summary_rows or simulation_rows or endpoint_comparison or plate_response %}
     {% if endpoint_comparison %}Two independent groups were compared on the prespecified endpoint.{% endif %}
+    {% if plate_response %}Plate QC and concentration–response analysis were run.{% endif %}
     {% if nca_rows %}NCA was run.{% endif %}
     {% if destructive_nca %}Destructive-sampling NCA was run.{% endif %}
     {% if fit_rows %}{{ fit_banner }}{% endif %}
@@ -44,6 +45,16 @@
     {{ "%.6g"|format(endpoint_comparison.difference) if endpoint_comparison.difference is not none else "unavailable" }}.
     95% CI {% if endpoint_comparison.ci95 %}[{{ "%.6g"|format(endpoint_comparison.ci95[0]) }}, {{ "%.6g"|format(endpoint_comparison.ci95[1]) }}]{% else %}{{ endpoint_comparison.interval_reason }}{% endif %}.
     Included subjects (treatment / control) {{ endpoint_comparison.treatment.n_included }} / {{ endpoint_comparison.control.n_included }}.</p>
+  {% endif %}
+  {% if plate_response %}
+  <p><a href="../analysis/plate_response.json">Plate wells, QC and fitted curves</a>
+    · {{ plate_response.n_estimated }} / {{ plate_response.n_experiments }} independent experiments yielded a relative
+    {{ plate_response.assay.protocol.potency }}.
+    {% if plate_response.geometric_mean_potency is not none %}Geometric mean
+    {{ "%.6g"|format(plate_response.geometric_mean_potency) }} {{ plate_response.assay.protocol.concentration_unit }}.{% endif %}</p>
+  {% if plate_response.runs|selectattr("points")|list %}
+  <p><a href="../figures/plate_curves.svg">Concentration–response curves by experiment</a></p>
+  {% endif %}
   {% endif %}
   {% if "n_selected_endpoint_rows" in counts %}
   <p><a href="../analysis/endpoint_assessment.json">Compound endpoint assessment</a>

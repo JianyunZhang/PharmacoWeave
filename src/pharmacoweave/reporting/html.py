@@ -14,6 +14,7 @@ from pharmacoweave.core.validation import ValidationReport
 
 if TYPE_CHECKING:
     from pharmacoweave.pd_models.controlled_endpoint import EndpointComparison
+    from pharmacoweave.pd_models.plate_response import PlateResponse
     from pharmacoweave.pk_nca.destructive import DestructiveNcaResult
 
 
@@ -30,6 +31,7 @@ def render_validation_report(
     nca_parameters: list[NcaParameterSet] | None = None,
     destructive_nca: DestructiveNcaResult | None = None,
     endpoint_comparison: EndpointComparison | None = None,
+    plate_response: PlateResponse | None = None,
     fit_rows: list[dict[str, str]] | None = None,
     emax_rows: list[dict[str, str]] | None = None,
     semilog_svg: str | None = None,
@@ -71,6 +73,7 @@ def render_validation_report(
         fit_banner = "A compartmental PK fit was run."
     return template.render(
         endpoint_comparison=endpoint_comparison,
+        plate_response=plate_response,
         study_id=study.metadata.study_id,
         title=study.metadata.title,
         data_class=study.metadata.data_class.value,

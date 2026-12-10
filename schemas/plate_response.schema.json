@@ -1,0 +1,480 @@
+{
+  "$defs": {
+    "ConcentrationPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "concentration": {
+          "exclusiveMinimum": 0,
+          "title": "Concentration",
+          "type": "number"
+        },
+        "median_percent": {
+          "title": "Median Percent",
+          "type": "number"
+        },
+        "n_wells": {
+          "title": "N Wells",
+          "type": "integer"
+        },
+        "fitted_percent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fitted Percent"
+        }
+      },
+      "required": [
+        "concentration",
+        "median_percent",
+        "n_wells"
+      ],
+      "title": "ConcentrationPoint",
+      "type": "object"
+    },
+    "PlateAssay": {
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "$ref": "#/$defs/PlateProtocol"
+        },
+        "wells": {
+          "items": {
+            "$ref": "#/$defs/PlateWell"
+          },
+          "minItems": 1,
+          "title": "Wells",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceFile"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "protocol",
+        "wells"
+      ],
+      "title": "PlateAssay",
+      "type": "object"
+    },
+    "PlateProtocol": {
+      "additionalProperties": false,
+      "properties": {
+        "study_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Study Id",
+          "type": "string"
+        },
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "system": {
+          "minLength": 1,
+          "title": "System",
+          "type": "string"
+        },
+        "readout_time_h": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Readout Time H"
+        },
+        "readout_unit": {
+          "minLength": 1,
+          "title": "Readout Unit",
+          "type": "string"
+        },
+        "concentration_unit": {
+          "title": "Concentration Unit",
+          "type": "string"
+        },
+        "potency": {
+          "enum": [
+            "IC50",
+            "EC50"
+          ],
+          "title": "Potency",
+          "type": "string"
+        },
+        "positive_signal": {
+          "enum": [
+            "higher",
+            "lower"
+          ],
+          "title": "Positive Signal",
+          "type": "string"
+        },
+        "min_z_prime": {
+          "default": 0.5,
+          "maximum": 1,
+          "title": "Min Z Prime",
+          "type": "number"
+        }
+      },
+      "required": [
+        "study_id",
+        "compound_id",
+        "method",
+        "system",
+        "readout_unit",
+        "concentration_unit",
+        "potency",
+        "positive_signal"
+      ],
+      "title": "PlateProtocol",
+      "type": "object"
+    },
+    "PlateQC": {
+      "additionalProperties": false,
+      "properties": {
+        "experiment_id": {
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "plate_id": {
+          "title": "Plate Id",
+          "type": "string"
+        },
+        "negative_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Negative Mean"
+        },
+        "positive_mean": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Positive Mean"
+        },
+        "z_prime": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Z Prime"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "normalized_percent": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Normalized Percent",
+          "type": "object"
+        }
+      },
+      "required": [
+        "experiment_id",
+        "plate_id",
+        "negative_mean",
+        "positive_mean",
+        "z_prime",
+        "reason",
+        "normalized_percent"
+      ],
+      "title": "PlateQC",
+      "type": "object"
+    },
+    "PlateWell": {
+      "additionalProperties": false,
+      "properties": {
+        "experiment_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "plate_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Plate Id",
+          "type": "string"
+        },
+        "well": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Well",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "positive",
+            "negative",
+            "sample"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "concentration": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Concentration"
+        },
+        "signal": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Signal"
+        }
+      },
+      "required": [
+        "experiment_id",
+        "plate_id",
+        "well",
+        "role",
+        "concentration",
+        "signal"
+      ],
+      "title": "PlateWell",
+      "type": "object"
+    },
+    "RunPotency": {
+      "additionalProperties": false,
+      "properties": {
+        "experiment_id": {
+          "title": "Experiment Id",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/ConcentrationPoint"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "potency": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Potency"
+        },
+        "bottom": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bottom"
+        },
+        "top": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Top"
+        },
+        "hill": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hill"
+        },
+        "rmse_percent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rmse Percent"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "experiment_id",
+        "points"
+      ],
+      "title": "RunPotency",
+      "type": "object"
+    },
+    "SourceFile": {
+      "additionalProperties": false,
+      "description": "Hash of one file that was read to build a study.",
+      "properties": {
+        "relative_path": {
+          "minLength": 1,
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "relative_path",
+        "sha256",
+        "role"
+      ],
+      "title": "SourceFile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_name": {
+      "const": "pharmacoweave-plate-response",
+      "default": "pharmacoweave-plate-response",
+      "title": "Schema Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1",
+      "default": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "assay": {
+      "$ref": "#/$defs/PlateAssay"
+    },
+    "plates": {
+      "items": {
+        "$ref": "#/$defs/PlateQC"
+      },
+      "title": "Plates",
+      "type": "array"
+    },
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/RunPotency"
+      },
+      "title": "Runs",
+      "type": "array"
+    },
+    "n_experiments": {
+      "title": "N Experiments",
+      "type": "integer"
+    },
+    "n_estimated": {
+      "title": "N Estimated",
+      "type": "integer"
+    },
+    "geometric_mean_potency": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Geometric Mean Potency"
+    },
+    "evidence_grade": {
+      "const": "estimated",
+      "default": "estimated",
+      "title": "Evidence Grade",
+      "type": "string"
+    }
+  },
+  "required": [
+    "assay",
+    "plates",
+    "runs",
+    "n_experiments",
+    "n_estimated",
+    "geometric_mean_potency"
+  ],
+  "title": "PlateResponse",
+  "type": "object"
+}

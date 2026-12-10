@@ -8,10 +8,13 @@ of plotting them at zero.
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from xml.sax.saxutils import escape
 
 from pharmacoweave.core.profiles import ConcentrationProfile
+
+if TYPE_CHECKING:
+    from pharmacoweave.pd_models.plate_response import PlateResponse
 
 _COLORS = ("#0f6f78", "#c46b2c", "#3d4c7a", "#6b4c7a")
 _BLQ_NOTE = "BLQ concentrations are omitted and are not plotted as zero."
@@ -433,6 +436,49 @@ def concentration_effect_svg(
 
     frame.parts.append("</svg>")
     return "\n".join(frame.parts)
+
+
+def plate_response_svg(result: "PlateResponse") -> str | None:
+    """Draw each independent run on its measured log-concentration range."""
+    runs = [r for r in result.runs if r.points]
+    if not runs:
+        return None
+    width, height = 620, 290
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {len(runs) * height}">']
+    protocol = result.assay.protocol
+    for i, run in enumerate(runs):
+        points = run.points
+        low, high = math.log10(points[0].concentration), math.log10(points[-1].concentration)
+        if high == low:
+            low, high = low - 0.5, high + 0.5
+        title = f"{run.experiment_id} · {run.reason or f'relative {protocol.potency} = {run.potency:.4g}'}"
+        y_low = min(0, min(p.median_percent for p in points))
+        y_high = max(100, max(p.median_percent for p in points))
+        frame = _frame(width, height, x_max=high - low, y_min=y_low - 5, y_max=y_high + 5,
+                       x_label=f"Concentration ({protocol.concentration_unit}, log scale)",
+                       y_label="Normalized response (%)", title=title,
+                       desc="Points are concentration medians. The fitted curve spans the measured range.")
+        for frac in (0, 0.25, 0.5, 0.75, 1):
+            x = frac * (high - low)
+            frame.parts.append(f'<text x="{frame.x_of(x):.2f}" y="{height - 32}" text-anchor="middle" '
+                               f'font-size="10">{10 ** (low + x):.3g}</text>')
+        for y in (0, 50, 100):
+            frame.parts.append(f'<text x="{frame.left - 6}" y="{frame.y_of(y):.2f}" text-anchor="end" '
+                               f'font-size="11">{y}</text>')
+        if run.potency is not None and run.bottom is not None and run.top is not None and run.hill is not None:
+            curve = []
+            for step in range(81):
+                x = (high - low) * step / 80
+                value = _emax_eval(10 ** (low + x), run.bottom, run.top - run.bottom, run.potency, run.hill)
+                curve.append(f"{frame.x_of(x):.2f},{frame.y_of(value):.2f}")
+            frame.parts.append(f'<polyline fill="none" stroke="#0f6f78" stroke-width="2" points="{" ".join(curve)}"/>')
+        for p in points:
+            x = frame.x_of(math.log10(p.concentration) - low)
+            frame.parts.append(f'<circle cx="{x:.2f}" cy="{frame.y_of(p.median_percent):.2f}" r="3.5" fill="#333">'
+                               f'<title>{p.concentration:g}, {p.median_percent:.3g}%, '
+                               f'{p.n_wells} wells</title></circle>')
+        parts.extend([f'<g transform="translate(0,{i * height})">', *frame.parts, "</svg></g>"])
+    return "\n".join([*parts, "</svg>"])
 
 
 def _emax_eval(c_val: float, e0: float, emax: float, ec50: float, hill: float) -> float:

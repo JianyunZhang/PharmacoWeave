@@ -71,6 +71,7 @@ class ResultBundleManifest(Record):
         analysis_roles = {
             "endpoint_assessment",
             "endpoint_comparison",
+            "plate_response",
             "nca_parameters",
             "destructive_nca",
             "model_parameters",

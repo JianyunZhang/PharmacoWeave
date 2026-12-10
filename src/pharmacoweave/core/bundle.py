@@ -51,6 +51,7 @@ from pharmacoweave.reporting.figures import (
     concentration_time_svg,
     effect_compartment_fit_svg,
     goodness_of_fit_svg,
+    plate_response_svg,
     residual_diagnostics_svg,
     weighted_residual_svg,
 )
@@ -62,6 +63,7 @@ if TYPE_CHECKING:
     from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
     from pharmacoweave.pd_models.controlled_endpoint import EndpointComparison
     from pharmacoweave.pd_models.effect_compartment import EffectCompartmentFitReport
+    from pharmacoweave.pd_models.plate_response import PlateResponse
     from pharmacoweave.pk_nca.destructive import DestructiveNcaResult
     from pharmacoweave.simulation.schedule import ScheduleExposureResult
 
@@ -209,6 +211,7 @@ def export_bundle(
     effect_compartment_fit: EffectCompartmentFitReport | None = None,
     endpoint_assessment: EndpointAssessment | None = None,
     endpoint_comparison: EndpointComparison | None = None,
+    plate_response: PlateResponse | None = None,
 ) -> ResultBundleManifest:
     """Validate ``study`` and write a new bundle directory.
 
@@ -239,6 +242,16 @@ def export_bundle(
 
         if compare_endpoint(study, endpoint_comparison.design) != endpoint_comparison:
             raise AnalysisError("Endpoint comparison differs from the bundle study and design.")
+    if plate_response is not None:
+        from pharmacoweave.pd_models.plate_response import fit_plate_response
+
+        protocol = plate_response.assay.protocol
+        if protocol.study_id != study.metadata.study_id or protocol.compound_id not in {
+            compound.compound_id for compound in study.compounds
+        }:
+            raise AnalysisError("Plate assay must reference the bundle study and a registered compound.")
+        if fit_plate_response(plate_response.assay) != plate_response:
+            raise AnalysisError("Plate response differs from its raw wells and protocol.")
     destination = Path(path)
     if destination.exists():
         raise IngestError(f"{destination} already exists. Each run writes a new directory.")
@@ -265,6 +278,7 @@ def export_bundle(
             effect_compartment_fit=effect_compartment_fit,
             endpoint_assessment=endpoint_assessment,
             endpoint_comparison=endpoint_comparison,
+            plate_response=plate_response,
         )
     except Exception:
         shutil.rmtree(destination, ignore_errors=True)
@@ -293,6 +307,7 @@ def _write_bundle(
     effect_compartment_fit: EffectCompartmentFitReport | None = None,
     endpoint_assessment: EndpointAssessment | None = None,
     endpoint_comparison: EndpointComparison | None = None,
+    plate_response: PlateResponse | None = None,
 ) -> ResultBundleManifest:
     created_at = datetime.now(UTC)
     counts = _counts(study, report, adme_records=adme_records, tox_endpoints=tox_endpoints)
@@ -357,6 +372,15 @@ def _write_bundle(
     if endpoint_comparison is not None:
         paths["endpoint_comparison"] = "analysis/endpoint_comparison.json"
         _write_json(destination / paths["endpoint_comparison"], endpoint_comparison.model_dump(mode="json"))
+    if plate_response is not None:
+        paths["plate_response"] = "analysis/plate_response.json"
+        _write_json(destination / paths["plate_response"], plate_response.model_dump(mode="json"))
+        plate_svg = plate_response_svg(plate_response)
+        if plate_svg is not None:
+            paths["plate_curves"] = "figures/plate_curves.svg"
+            curve_file = destination / paths["plate_curves"]
+            curve_file.parent.mkdir(exist_ok=True)
+            curve_file.write_text(plate_svg, encoding="utf-8")
     if endpoint_assessment is not None:
         paths["endpoint_assessment"] = "analysis/endpoint_assessment.json"
         _write_json(destination / paths["endpoint_assessment"], endpoint_assessment.model_dump(mode="json"))
@@ -393,11 +417,14 @@ def _write_bundle(
             effect_compartment_fit,
             endpoint_assessment,
             endpoint_comparison,
+            plate_response,
         )
     )
     notes: list[str] = []
     if endpoint_comparison is not None:
         notes.append("Compared independent subject means for the prespecified primary endpoint (Welch 95% CI).")
+    if plate_response is not None:
+        notes.append("Estimated relative potency from independent plate experiments.")
     if endpoint_assessment is not None:
         notes.append(f"Described observed endpoint coverage for compound {endpoint_assessment.compound.compound_id}.")
     if nca_parameters is not None:
@@ -657,6 +684,7 @@ def _write_bundle(
         nca_parameters=nca_parameters,
         destructive_nca=destructive_nca,
         endpoint_comparison=endpoint_comparison,
+        plate_response=plate_response,
         fit_rows=_fit_rows(fits),
         emax_rows=_emax_rows(emax_fits),
         effect_compartment_rows=_effect_compartment_rows(effect_compartment_fit),

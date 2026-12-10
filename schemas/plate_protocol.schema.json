@@ -1,0 +1,81 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "study_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Study Id",
+      "type": "string"
+    },
+    "compound_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Compound Id",
+      "type": "string"
+    },
+    "method": {
+      "minLength": 1,
+      "title": "Method",
+      "type": "string"
+    },
+    "system": {
+      "minLength": 1,
+      "title": "System",
+      "type": "string"
+    },
+    "readout_time_h": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Readout Time H"
+    },
+    "readout_unit": {
+      "minLength": 1,
+      "title": "Readout Unit",
+      "type": "string"
+    },
+    "concentration_unit": {
+      "title": "Concentration Unit",
+      "type": "string"
+    },
+    "potency": {
+      "enum": [
+        "IC50",
+        "EC50"
+      ],
+      "title": "Potency",
+      "type": "string"
+    },
+    "positive_signal": {
+      "enum": [
+        "higher",
+        "lower"
+      ],
+      "title": "Positive Signal",
+      "type": "string"
+    },
+    "min_z_prime": {
+      "default": 0.5,
+      "maximum": 1,
+      "title": "Min Z Prime",
+      "type": "number"
+    }
+  },
+  "required": [
+    "study_id",
+    "compound_id",
+    "method",
+    "system",
+    "readout_unit",
+    "concentration_unit",
+    "potency",
+    "positive_signal"
+  ],
+  "title": "PlateProtocol",
+  "type": "object"
+}

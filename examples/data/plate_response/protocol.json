@@ -1,0 +1,11 @@
+{
+  "study_id": "PW-SYNTH-PD-001",
+  "compound_id": "PW-0001",
+  "method": "Synthetic inhibition readout",
+  "system": "Synthetic cell assay",
+  "readout_unit": "RFU",
+  "concentration_unit": "uM",
+  "potency": "IC50",
+  "positive_signal": "lower",
+  "min_z_prime": 0.5
+}
