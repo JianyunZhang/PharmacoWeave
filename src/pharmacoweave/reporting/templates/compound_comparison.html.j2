@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compound comparison · PharmacoWeave</title>
+<style>
+body {font: 1rem/1.5 "Source Sans 3",system-ui,sans-serif;color:#192e33;margin:2rem}
+h1 {font-size:1.8rem} h2 {font-size:1.25rem} a {color:#075f72} .scroll {overflow-x:auto}
+table {border-collapse:collapse;width:100%} th,td {text-align:left;vertical-align:top;padding:.7rem;
+border-bottom:1px solid #bccacd} thead {background:#eaf2f1} th[scope=col] {min-width:18rem}
+summary {cursor:pointer} pre {max-width:45rem;max-height:20rem;overflow:auto;white-space:pre-wrap}
+small {color:#465d63} @media print {body{margin:0} .scroll{overflow:visible}}
+</style><main>
+<h1>Compound comparison</h1>
+<div class="scroll"><table><thead><tr><th>Study evidence</th>{% for s in report.studies %}
+<th scope="col">{{ s.compound.name }}<br><small>{{ s.study_id }} · {{ s.run_id }}</small></th>
+{% endfor %}</tr></thead><tbody>
+<tr><th>Test article</th>{% for s in report.studies %}<td>
+{{ s.compound.compound_id }} · {{ s.species }} · {{ s.data_class }}<br>
+TheraWeave ID {{ s.compound.theraweave_candidate_id or "unmapped" }}<br>
+Salt {{ s.compound.salt_form or "unknown" }} · batch {{ s.compound.batch_id or "unknown" }}<br>
+Formulation {{ s.formulations|join(", ") or "unknown" }}<br>
+<a href="{{ s.sources.validation_report }}">Study report</a> · <a href="{{ s.sources.manifest }}">Manifest</a>
+</td>{% endfor %}</tr>
+{% for domain in domains %}
+<tr><th>{{ domain|capitalize }}</th>{% for s in report.studies %}<td>
+{% if domain == "activity" and s.sources.plate_curves and s.domains.activity|selectattr("source_role","equalto","plate_response")|list %}
+<a href="{{ s.sources.plate_curves }}">Plate curves</a><br>{% endif %}
+{% if domain in s.observed_coverage %}{% set c = s.observed_coverage[domain] %}
+{{ c.n_observations }} observations · {{ c.n_subjects }} subjects · {{ c.n_quantified_subjects }} quantified<br>
+{% endif %}
+{% for field, items in s.conditions.get(domain, {}).items() %}
+<small>{{ field|replace("_", " ") }} · {{ items|join(", ") }}</small><br>{% endfor %}
+{% for row in s.domains[domain] %}<details><summary>{{ row.label }}
+{{ row.relation|default("") }} {{ "%.6g"|format(row.value) if row.value is number else "—" }} {{ row.unit or "" }}
+{{ row.status|default("") }}</summary>
+<a href="{{ s.sources[row.source_role] }}">{{ row.source_role }}</a><pre>{{ row.trace|tojson(indent=2) }}</pre>
+</details>{% else %}No records in this bundle{% endfor %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{% if report.comparability_notes %}<h2>Conditions affecting comparison</h2><ul>
+{% for note in report.comparability_notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+</main></html>

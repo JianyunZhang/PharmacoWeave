@@ -225,15 +225,16 @@ def _locate(directory: Path, stem: str, *, required: bool) -> Path | None:
 
 def _read_table(path: Path, stem: str) -> list[Any]:
     columns = TABLE_COLUMNS[stem]
+    legacy = columns[:-2] if stem == "compounds" else None
     model = _MODELS[stem]
     if path.suffix == ".parquet":
         table = pq.read_table(path)
-        if tuple(table.column_names) != columns:
+        if tuple(table.column_names) not in (columns, legacy):
             raise IngestError(f"{path.name} columns {tuple(table.column_names)} do not match the contract.")
         raw_rows = table.to_pylist()
     else:
         delimiter = "\t" if path.suffix == ".tsv" else ","
-        raw_rows = _read_delimited(path, columns, delimiter)
+        raw_rows = _read_delimited(path, columns, delimiter, legacy)
     built: list[Any] = []
     for lineno, raw in enumerate(raw_rows, start=2):
         payload = _coerce_row(raw, columns, path.name, lineno)
@@ -248,15 +249,17 @@ def _read_table(path: Path, stem: str) -> list[Any]:
     return built
 
 
-def _read_delimited(path: Path, columns: tuple[str, ...], delimiter: str) -> list[dict[str, str | None]]:
+def _read_delimited(
+    path: Path, columns: tuple[str, ...], delimiter: str, legacy: tuple[str, ...] | None = None
+) -> list[dict[str, str | None]]:
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle, delimiter=delimiter)
         if reader.fieldnames is None:
             raise IngestError(f"{path.name} has no header.")
         names = tuple(name.strip() for name in reader.fieldnames)
-        if names != columns:
+        if names not in (columns, legacy):
             raise IngestError(f"{path.name} columns {names} do not match {columns}.")
-        return [{key: row[key] for key in columns} for row in reader]
+        return [{key: row.get(key) for key in columns} for row in reader]
 
 
 def _coerce_row(

@@ -63,7 +63,7 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "reporting",
         "P0",
         "partial",
-        "HTML report and native SVGs for NCA, PK compartment fits, and direct/sigmoid Emax curves.",
+        "HTML study reports, side-by-side compound comparison of verified bundles, PK/PD and plate-response figures.",
     ),
     ModuleStatus(
         "integrations",

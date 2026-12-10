@@ -199,6 +199,8 @@ class Compound(Record):
     structure_ref: str | None = None
     formulation_ref: str | None = None
     theraweave_candidate_id: str | None = None
+    salt_form: str | None = None
+    batch_id: str | None = None
 
     @model_validator(mode="after")
     def molecular_weight_pair(self) -> "Compound":

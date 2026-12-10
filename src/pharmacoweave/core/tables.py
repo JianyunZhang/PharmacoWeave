@@ -23,6 +23,8 @@ COMPOUND_COLUMNS = (
     "structure_ref",
     "formulation_ref",
     "theraweave_candidate_id",
+    "salt_form",
+    "batch_id",
 )
 ANALYTE_COLUMNS = (
     "analyte_id",

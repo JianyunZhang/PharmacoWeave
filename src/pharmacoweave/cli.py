@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Literal
@@ -246,6 +247,12 @@ def main(argv: list[str] | None = None) -> int:
     plate.add_argument("--study", type=Path, help="Registered study when exporting a result bundle")
     plate.add_argument("--bundle", type=Path)
     plate.add_argument("--run-id")
+    catalog = commands.add_parser("compare-compounds", help="Compare local checksummed study bundles")
+    catalog.add_argument("bundles", nargs="+", type=Path)
+    catalog.add_argument("--compound", action="append",
+                         help="study_id/compound_id or explicit TheraWeave ID (repeatable)")
+    catalog.add_argument("--html", type=Path, help="Write the side-by-side HTML view")
+    catalog.add_argument("--output", type=Path, help="Write the comparison JSON snapshot")
     qikprop = commands.add_parser("audit-qikprop", help="Import a QikProp CSV and audit matched Caco-2 measurements")
     qikprop.add_argument("csv", type=Path)
     qikprop.add_argument("--design", required=True, type=Path)
@@ -371,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
             return _capabilities()
         if args.command == "assess-endpoints":
             return _assess_endpoints(args)
-        if args.command in {"compare-endpoint", "fit-plate", "audit-qikprop"}:
+        if args.command in {"compare-endpoint", "fit-plate", "compare-compounds", "audit-qikprop"}:
             return _experimental(args)
         if args.command == "mcp":
             from pharmacoweave.mcp_server import serve_assessment
@@ -386,6 +393,7 @@ def main(argv: list[str] | None = None) -> int:
             "mcp",
             "compare-endpoint",
             "fit-plate",
+            "compare-compounds",
             "audit-qikprop",
             "accepted-record",
         }:
@@ -1145,6 +1153,32 @@ def _experimental(args: argparse.Namespace) -> int:
             study = PharmacologyStudy.from_files(args.study)
             study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, accepted_record=audit)
         print(json.dumps(audit.model_dump(mode="json"), allow_nan=False))
+    else:
+        from pharmacoweave.integrations.compound_comparison import compare_compounds, render_compound_comparison
+
+        catalog = compare_compounds(args.bundles, args.compound)
+        documents = []
+        if args.html:
+            documents.append((args.html, render_compound_comparison(catalog)))
+        if args.output:
+            documents.append((args.output, catalog.model_dump_json(indent=2) + "\n"))
+        paths = {p.resolve() for p, _ in documents}
+        if len(paths) != len(documents) or any(p.exists() for p in paths):
+            raise IngestError("Comparison outputs must be distinct new files.")
+        if any(p.is_relative_to(root.resolve()) for p in paths for root in args.bundles):
+            raise IngestError("Write comparison outputs outside the immutable source bundles.")
+        created = []
+        try:
+            for path, text in documents:
+                with path.open("x", encoding="utf-8") as handle:
+                    created.append((path, os.fstat(handle.fileno())))
+                    handle.write(text)
+        except OSError:
+            for path, original in created:
+                if path.exists() and os.path.samestat(path.stat(), original):
+                    path.unlink()
+            raise
+        print(json.dumps(catalog.model_dump(mode="json"), allow_nan=False))
     return 0
 
 

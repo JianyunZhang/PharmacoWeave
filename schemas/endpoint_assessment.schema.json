@@ -159,6 +159,30 @@
           ],
           "default": null,
           "title": "Theraweave Candidate Id"
+        },
+        "salt_form": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Salt Form"
+        },
+        "batch_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch Id"
         }
       },
       "required": [

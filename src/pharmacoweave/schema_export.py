@@ -17,6 +17,7 @@ from pharmacoweave.diagnostics.prediction_audit import PredictionAuditReport
 from pharmacoweave.diagnostics.qikprop import QikPropAudit, QikPropAuditDesign
 from pharmacoweave.dmpk.records import InVitroAdmeSet
 from pharmacoweave.ingestion.mapping import IngestMappingConfig
+from pharmacoweave.integrations.compound_comparison import CompoundComparison
 from pharmacoweave.integrations.endpoint_assessment import EndpointAssessment
 from pharmacoweave.pbpk.physiology_table import PhysiologyTableCheck
 from pharmacoweave.pbpk.steady_state import SteadyStatePbpk
@@ -43,6 +44,7 @@ from pharmacoweave.toxicology.records import ToxEndpointSet
 
 CONTRACTS: dict[str, type[BaseModel]] = {
     "endpoint_design.schema.json": EndpointDesign,
+    "compound_comparison.schema.json": CompoundComparison,
     "endpoint_comparison.schema.json": EndpointComparison,
     "plate_protocol.schema.json": PlateProtocol,
     "plate_response.schema.json": PlateResponse,
