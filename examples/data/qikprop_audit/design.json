@@ -1,0 +1,31 @@
+{
+  "software_version": "synthetic-format-fixture",
+  "prediction_source": "Synthetic QikProp-format CSV for software regression",
+  "comparison_protocol_ref": "SYN-CACO2-PASSIVE-pH7.4-37C",
+  "partition_protocol_ref": "SYN-neutral-octanol-water",
+  "identities": {
+    "SYN-A": {"compound_id": "compound-A", "batch_id": "batch-1", "identity_ref": "synthetic registry A"},
+    "SYN-B": {"compound_id": "compound-B", "batch_id": "batch-2", "identity_ref": "synthetic registry B"}
+  },
+  "measurements": [
+    {
+      "record": {"record_id": "Papp-A", "compound_id": "compound-A", "assay_kind": "permeability",
+                 "system": "Caco-2", "status": "measured", "value": 0.5, "unit": "um/s",
+                 "limitations": ["Research use only. Not a dosing recommendation."]},
+      "batch_id": "batch-1", "direction": "A_to_B", "transport": "passive",
+      "protocol_ref": "SYN-CACO2-PASSIVE-pH7.4-37C", "source_ref": "synthetic assay A well set"
+    },
+    {
+      "record": {"record_id": "Papp-B", "compound_id": "compound-B", "assay_kind": "permeability",
+                 "system": "MDCK", "status": "measured", "value": 150, "unit": "nm/s",
+                 "limitations": ["Research use only. Not a dosing recommendation."]},
+      "batch_id": "batch-2", "direction": "A_to_B", "transport": "passive",
+      "protocol_ref": "SYN-MDCK", "source_ref": "synthetic assay B well set"
+    }
+  ],
+  "partition_measurements": [
+    {"record_id": "logP-A", "compound_id": "compound-A", "batch_id": "batch-1",
+     "property_name": "neutral_octanol_water_logP", "value_log10": -1.1,
+     "protocol_ref": "SYN-neutral-octanol-water", "source_ref": "synthetic partition assay A"}
+  ]
+}

@@ -16,6 +16,7 @@ python -m pharmacoweave.schema_export
 | `pharmacology_study.schema.json` | 内存中的研究 |
 | `endpoint_design.schema.json`、`endpoint_comparison.schema.json` | 两组主要终点设计、逐动物纳入决定和 Welch 置信区间 |
 | `plate_protocol.schema.json`、`plate_response.schema.json` | 独立孔板实验的方案、原始孔、板内 QC 和相对效力 |
+| `qikprop_audit_design.schema.json`、`qikprop_audit.schema.json` | QikProp CSV 身份、条件、预测属性、匹配偏差及跳过原因 |
 | `analysis_records.schema.json` | 模型、拟合、NCA 和诊断记录 |
 | `nca_config.schema.json` | 第一版 NCA 配置 |
 | `destructive_nca_config.schema.json` | 破坏性采样队列和名义时点配置 |

@@ -57,7 +57,7 @@ MODULE_STATUS: tuple[ModuleStatus, ...] = (
         "diagnostics",
         "P0",
         "partial",
-        "Pass requires limitations. SVG diagnostics, plus prior-vs-estimated fold-error audit (AFE, AAFE, 2/3-fold).",
+        "SVG diagnostics, prior-vs-estimated fold errors, QikProp CSV import and matched Caco-2/logP audit.",
     ),
     ModuleStatus(
         "reporting",

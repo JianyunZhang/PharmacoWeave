@@ -252,6 +252,10 @@ def export_bundle(
             raise AnalysisError("Plate assay must reference the bundle study and a registered compound.")
         if fit_plate_response(plate_response.assay) != plate_response:
             raise AnalysisError("Plate response differs from its raw wells and protocol.")
+    if accepted_record is not None:
+        from pharmacoweave.integrations.extension_records import bind_extended_record
+
+        bind_extended_record(study, accepted_record)
     destination = Path(path)
     if destination.exists():
         raise IngestError(f"{destination} already exists. Each run writes a new directory.")
@@ -644,6 +648,7 @@ def _write_bundle(
         accepted_path = "analysis/accepted_record.json"
         paths["accepted_record"] = accepted_path
         _write_json(destination / accepted_path, _json_ready(accepted_record))
+        counts["n_accepted_record_artifacts"] = 1
         omitted = [item for item in omitted if item.role != "accepted_record"]
     if destructive_nca is not None:
         paths["destructive_nca"] = "analysis/destructive_nca.json"

@@ -246,6 +246,12 @@ def main(argv: list[str] | None = None) -> int:
     plate.add_argument("--study", type=Path, help="Registered study when exporting a result bundle")
     plate.add_argument("--bundle", type=Path)
     plate.add_argument("--run-id")
+    qikprop = commands.add_parser("audit-qikprop", help="Import a QikProp CSV and audit matched Caco-2 measurements")
+    qikprop.add_argument("csv", type=Path)
+    qikprop.add_argument("--design", required=True, type=Path)
+    qikprop.add_argument("--study", type=Path)
+    qikprop.add_argument("--bundle", type=Path)
+    qikprop.add_argument("--run-id")
     mcp = commands.add_parser("mcp", help="Serve one selected endpoint assessment over read-only stdio")
     mcp.add_argument("--assessment", required=True, type=Path)
     mcp.add_argument("--expect-sha256", required=True, help="Expected SHA-256 of the assessment JSON file")
@@ -365,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
             return _capabilities()
         if args.command == "assess-endpoints":
             return _assess_endpoints(args)
-        if args.command in {"compare-endpoint", "fit-plate"}:
+        if args.command in {"compare-endpoint", "fit-plate", "audit-qikprop"}:
             return _experimental(args)
         if args.command == "mcp":
             from pharmacoweave.mcp_server import serve_assessment
@@ -380,6 +386,8 @@ def main(argv: list[str] | None = None) -> int:
             "mcp",
             "compare-endpoint",
             "fit-plate",
+            "audit-qikprop",
+            "accepted-record",
         }:
             print(json.dumps({"error": type(exc).__name__, "message": str(exc)}), file=sys.stderr)
         elif isinstance(exc, PharmacoWeaveError):
@@ -928,13 +936,12 @@ def _accepted_record(
         raise IngestError(f"{request_json} is not valid JSON: {exc}") from exc
     if not isinstance(payload, dict):
         raise IngestError(f"{request_json} must contain a JSON object.")
+    if bundle is not None and study_dir is None:
+        raise IngestError("accepted-record --bundle requires --study.")
+    if output is not None and bundle is not None and output.resolve().is_relative_to(bundle.resolve()):
+        raise IngestError("Standalone accepted-record output must be outside the immutable bundle.")
     result = evaluate_accepted_record(payload)
     ready = _json_ready(result)
-    print(f"kind={payload.get('kind')}\tdosing_recommendation=false")
-    if output is not None:
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(ready, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"Wrote accepted record to {output}")
     if bundle is not None and study_dir is not None:
         from pharmacoweave.core.study import PharmacologyStudy
 
@@ -942,8 +949,11 @@ def _accepted_record(
         selected_run = run_id or "accepted-record"
         study.export_bundle(bundle, run_id=selected_run, accepted_record=result)
         print(f"Wrote accepted record bundle to {bundle}")
-    elif bundle is not None:
-        raise IngestError("accepted-record --bundle requires --study.")
+    print(f"kind={payload.get('kind')}\tdosing_recommendation=false")
+    if output is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(ready, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"Wrote accepted record to {output}")
     return 0
 
 
@@ -1124,6 +1134,17 @@ def _experimental(args: argparse.Namespace) -> int:
             study = PharmacologyStudy.from_files(args.study)
             study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, plate_response=plate)
         print(json.dumps(plate.model_dump(mode="json"), allow_nan=False))
+    elif args.command == "audit-qikprop":
+        from pharmacoweave.diagnostics.qikprop import QikPropAuditDesign, audit_qikprop
+
+        spec = QikPropAuditDesign.model_validate_json(args.design.read_bytes())
+        if bool(args.study) != bool(args.bundle):
+            raise IngestError("Supply --study and --bundle together for prediction export.")
+        audit = audit_qikprop(args.csv, spec)
+        if args.bundle:
+            study = PharmacologyStudy.from_files(args.study)
+            study.export_bundle(args.bundle, run_id=args.run_id or study.metadata.study_id, accepted_record=audit)
+        print(json.dumps(audit.model_dump(mode="json"), allow_nan=False))
     return 0
 
 

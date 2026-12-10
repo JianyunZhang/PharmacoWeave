@@ -1,0 +1,463 @@
+{
+  "$defs": {
+    "AdmeAssayKind": {
+      "enum": [
+        "permeability",
+        "microsomal_clearance",
+        "hepatocyte_clearance",
+        "fu_plasma",
+        "fu_mic",
+        "blood_to_plasma_ratio"
+      ],
+      "title": "AdmeAssayKind",
+      "type": "string"
+    },
+    "AdmeStatus": {
+      "enum": [
+        "measured",
+        "not_measured",
+        "failed_qc"
+      ],
+      "title": "AdmeStatus",
+      "type": "string"
+    },
+    "InVitroAdmeRecord": {
+      "additionalProperties": false,
+      "description": "One in vitro ADME result. ``evidence_grade`` stays observed.",
+      "properties": {
+        "record_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "assay_kind": {
+          "$ref": "#/$defs/AdmeAssayKind"
+        },
+        "system": {
+          "minLength": 1,
+          "title": "System",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/AdmeStatus"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Limitations",
+          "type": "array"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "replicate_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Replicate Id"
+        },
+        "qc_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Qc Reason"
+        },
+        "evidence_grade": {
+          "const": "observed",
+          "default": "observed",
+          "title": "Evidence Grade",
+          "type": "string"
+        },
+        "research_use_only": {
+          "const": true,
+          "default": true,
+          "title": "Research Use Only",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "record_id",
+        "compound_id",
+        "assay_kind",
+        "system",
+        "status",
+        "limitations"
+      ],
+      "title": "InVitroAdmeRecord",
+      "type": "object"
+    },
+    "PartitionMeasurement": {
+      "additionalProperties": false,
+      "properties": {
+        "record_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "batch_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Batch Id"
+        },
+        "property_name": {
+          "enum": [
+            "neutral_octanol_water_logP",
+            "logD"
+          ],
+          "title": "Property Name",
+          "type": "string"
+        },
+        "value_log10": {
+          "title": "Value Log10",
+          "type": "number"
+        },
+        "protocol_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocol Ref"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "evidence_grade": {
+          "const": "observed",
+          "default": "observed",
+          "title": "Evidence Grade",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "compound_id",
+        "batch_id",
+        "property_name",
+        "value_log10",
+        "source_ref"
+      ],
+      "title": "PartitionMeasurement",
+      "type": "object"
+    },
+    "PermeabilityConditions": {
+      "additionalProperties": false,
+      "description": "Declared experimental comparison conditions, referenced separately from QikProp model inputs.",
+      "properties": {
+        "apical_ph": {
+          "maximum": 14,
+          "minimum": 0,
+          "title": "Apical Ph",
+          "type": "number"
+        },
+        "basolateral_ph": {
+          "maximum": 14,
+          "minimum": 0,
+          "title": "Basolateral Ph",
+          "type": "number"
+        },
+        "temperature_c": {
+          "exclusiveMinimum": -273.15,
+          "title": "Temperature C",
+          "type": "number"
+        },
+        "incubation_min": {
+          "exclusiveMinimum": 0,
+          "title": "Incubation Min",
+          "type": "number"
+        }
+      },
+      "required": [
+        "apical_ph",
+        "basolateral_ph",
+        "temperature_c",
+        "incubation_min"
+      ],
+      "title": "PermeabilityConditions",
+      "type": "object"
+    },
+    "PermeabilityMeasurement": {
+      "additionalProperties": false,
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/InVitroAdmeRecord"
+        },
+        "batch_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Batch Id"
+        },
+        "protocol_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocol Ref"
+        },
+        "direction": {
+          "enum": [
+            "A_to_B",
+            "B_to_A",
+            "unknown"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "transport": {
+          "enum": [
+            "passive",
+            "active_or_mixed",
+            "unknown"
+          ],
+          "title": "Transport",
+          "type": "string"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "conditions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PermeabilityConditions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "record",
+        "batch_id",
+        "direction",
+        "transport",
+        "source_ref"
+      ],
+      "title": "PermeabilityMeasurement",
+      "type": "object"
+    },
+    "TestMaterial": {
+      "additionalProperties": false,
+      "properties": {
+        "compound_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Compound Id",
+          "type": "string"
+        },
+        "batch_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch Id"
+        },
+        "identity_ref": {
+          "minLength": 1,
+          "title": "Identity Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "compound_id",
+        "identity_ref"
+      ],
+      "title": "TestMaterial",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "software_version": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Software Version"
+    },
+    "prediction_source": {
+      "minLength": 1,
+      "title": "Prediction Source",
+      "type": "string"
+    },
+    "comparison_protocol_ref": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Comparison Protocol Ref"
+    },
+    "comparison_conditions": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PermeabilityConditions"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "identity_column": {
+      "default": "molecule",
+      "minLength": 1,
+      "title": "Identity Column",
+      "type": "string"
+    },
+    "structure_column": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Structure Column"
+    },
+    "permeability_column": {
+      "default": "QPPCaco",
+      "enum": [
+        "QPPCaco",
+        "QPPCaco (nm/sec)",
+        "r_qp_QPPCaco"
+      ],
+      "title": "Permeability Column",
+      "type": "string"
+    },
+    "identities": {
+      "additionalProperties": {
+        "$ref": "#/$defs/TestMaterial"
+      },
+      "title": "Identities",
+      "type": "object"
+    },
+    "measurements": {
+      "items": {
+        "$ref": "#/$defs/PermeabilityMeasurement"
+      },
+      "title": "Measurements",
+      "type": "array"
+    },
+    "partition_measurements": {
+      "items": {
+        "$ref": "#/$defs/PartitionMeasurement"
+      },
+      "title": "Partition Measurements",
+      "type": "array"
+    },
+    "partition_protocol_ref": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Partition Protocol Ref"
+    }
+  },
+  "required": [
+    "prediction_source",
+    "identities"
+  ],
+  "title": "QikPropAuditDesign",
+  "type": "object"
+}

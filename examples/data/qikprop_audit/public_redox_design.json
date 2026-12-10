@@ -1,0 +1,11 @@
+{
+  "software_version": null,
+  "prediction_source": "REDOX benzo_prince/qikprop.csv, ac1ea23a80d185c706bbc7843e1645d8ed65bd17, doi:10.1021/acsomega.5c03722",
+  "identity_column": "molecule",
+  "structure_column": "Compound",
+  "identities": {
+    "0_0-wt-1": {"compound_id": "REDOX.0_0", "identity_ref": "benzo_prince exported structure O=C1C=CC(=O)C(=C1)C#N"},
+    "1_0-wt-1": {"compound_id": "REDOX.1_0", "identity_ref": "benzo_prince exported structure O=C1C=CC(=O)C(=C1C#N)C#N"}
+  },
+  "measurements": []
+}
